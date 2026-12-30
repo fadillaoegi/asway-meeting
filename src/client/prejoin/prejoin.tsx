@@ -5,9 +5,10 @@ import { useRouter } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 import type { PublicMeetingView } from "@/contracts";
 import { formatCode } from "@/client/format";
-import { ownerTokenFor } from "@/client/gateways/identity";
+import { openSignIn } from "@/client/gateways/identity";
 import { isKey, normalizeKey } from "@/client/gateways/e2ee";
-import { ApiError, meetingsApi } from "@/client/gateways/meetings-api";
+import { ApiError } from "@/client/gateways/http";
+import { meetingsApi } from "@/client/gateways/meetings-api";
 import { useDevices, useMicLevel } from "@/client/hooks";
 import { t } from "@/client/i18n";
 import { ownPhoto } from "@/client/photo";
@@ -43,7 +44,7 @@ export function Prejoin({
   const mic = useMicLevel(p.micOn && previewing, p.micId);
   const { mics, cams, speakers } = useDevices(cameraReady);
 
-  const isOwner = ownerTokenFor(code) !== undefined;
+  const isOwner = meeting?.viewer === "owner";
   const asksPasscode = meeting?.requiresPasscode && !isOwner && (!initialPasscode || passcodeRejected);
 
   useEffect(() => {
@@ -207,6 +208,18 @@ export function Prejoin({
         <Button type="submit" className="h-12 text-base" disabled={joining || !p.name.trim()}>
           {joining ? t("Menyambungkan…") : isOwner && !meeting.live ? t("Mulai rapat") : t("Gabung")}
         </Button>
+        {meeting.viewer === "guest" && (
+          <p className="text-center text-sm text-muted">
+            {t("Anda host rapat ini?")}{" "}
+            <button
+              type="button"
+              className="font-medium text-brand hover:underline"
+              onClick={() => openSignIn("/login", window.location.href)}
+            >
+              {t("Masuk||akun")}
+            </button>
+          </p>
+        )}
       </form>
 
       {settingsOpen && <SettingsDialog onClose={() => setSettingsOpen(false)} />}

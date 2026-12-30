@@ -25,8 +25,11 @@ export function formatDuration(ms: number): string {
     .join(":");
 }
 
+/** Selalu 24 jam, juga dalam bahasa Inggris. `h23` membuat tengah malam tertulis 00, bukan 24. */
+const CLOCK = { hour: "2-digit", minute: "2-digit", hourCycle: "h23" } as const;
+
 export function formatTime(epoch: number): string {
-  return new Date(epoch).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
+  return new Date(epoch).toLocaleTimeString(currentLocale(), CLOCK);
 }
 
 export function formatDateTime(epoch: number): string {
@@ -35,8 +38,7 @@ export function formatDateTime(epoch: number): string {
     day: "numeric",
     month: "long",
     year: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
+    ...CLOCK,
     timeZoneName: "short",
   });
 }

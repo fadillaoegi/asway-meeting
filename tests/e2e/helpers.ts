@@ -1,4 +1,4 @@
-import { type Browser, expect, type Page, test as base } from "@playwright/test";
+import { type Browser, type Cookie, expect, type Page, test as base } from "@playwright/test";
 import type { CreateMeetingPayload } from "../../src/contracts";
 
 /** Menutup browser semua peserta seusai tes, agar kamera dan encoder-nya tidak terus berjalan. */
@@ -28,18 +28,26 @@ export interface TestMeeting {
   code: string;
   passcode: string;
   hostKey: string;
-  ownerToken: string;
+  /** Cookie login pemiliknya. */
+  session: Cookie[];
+}
+
+/** Mendaftarkan akun baru dan membuat browser milik `page` masuk dengannya. */
+export async function signUp(page: Page, name = "Hana Host") {
+  const account = { name, email: `${crypto.randomUUID()}@contoh.test`, password: "rahasia-untuk-tes" };
+  expect((await page.request.post("/api/auth/register", { data: account })).ok()).toBe(true);
+  return account;
 }
 
 export async function createMeeting(
   page: Page,
   options: CreateMeetingPayload["options"] = { waitingRoom: false },
 ): Promise<TestMeeting> {
+  await signUp(page);
   const response = await page.request.post("/api/meetings", {
     data: { topic: "Rapat uji", kind: "instant", options },
   });
-  const { meeting, ownerToken } = await response.json();
-  return { ...meeting, ownerToken };
+  return { ...(await response.json()), session: await page.context().cookies() };
 }
 
 /** Setiap orang memakai profil browser sendiri, seperti pengguna sungguhan. */
@@ -49,14 +57,9 @@ export async function enter(
   name: string,
   { owner = false, withLink = true } = {},
 ): Promise<Page> {
-  const page = await (await browser.newContext()).newPage();
-  if (owner) {
-    await page.addInitScript(
-      ([code, ownerToken]) =>
-        localStorage.setItem("asway.meetings", JSON.stringify([{ code, ownerToken }])),
-      [meeting.code, meeting.ownerToken],
-    );
-  }
+  const context = await browser.newContext();
+  if (owner) await context.addCookies(meeting.session);
+  const page = await context.newPage();
   // Banyak encoder HD tiruan dalam satu mesin membuat tes lambat dan tidak stabil.
   await page.addInitScript(() => {
     const key = "asway.preferences";

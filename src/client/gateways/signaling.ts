@@ -1,7 +1,7 @@
 import { SOCKET_PATH } from "@/contracts";
 import type { ClientMessage, JoinPayload, ServerMessage, SessionCommand } from "@/contracts";
 import { t, translate } from "@/client/i18n";
-import { ApiError } from "./meetings-api";
+import { ApiError } from "./http";
 
 type Pending = { resolve: () => void; reject: (error: Error) => void };
 type Outgoing = ClientMessage extends infer M ? (M extends { id: number } ? Omit<M, "id"> : never) : never;

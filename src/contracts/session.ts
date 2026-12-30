@@ -35,7 +35,6 @@ export const joinSchema = z.object({
   name: z.string().min(1).max(200),
   tabId: z.string().min(16).max(64),
   deviceId: z.string().min(16).max(64),
-  ownerToken: z.string().max(100).optional(),
 });
 export type JoinPayload = z.infer<typeof joinSchema>;
 

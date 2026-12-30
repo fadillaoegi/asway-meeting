@@ -1,14 +1,9 @@
-/** Identitas tanpa login: semuanya tersimpan di browser ini. */
+/** Identitas tab dan perangkat, tersimpan di browser ini. Akunnya sendiri dikenali server dari cookie. */
 
 const TAB_KEY = "asway.tab";
 const DEVICE_KEY = "asway.device";
-const OWNED_KEY = "asway.meetings";
-const PERSONAL_KEY = "asway.personal";
-
-export interface OwnedMeetingKey {
-  code: string;
-  ownerToken: string;
-}
+const LEGACY_KEY = "asway.meetings";
+const RETURN_KEY = "asway.return";
 
 /**
  * Bertahan saat refresh, tetapi berbeda di tab hasil "Duplicate": browser menyalin sessionStorage
@@ -36,34 +31,25 @@ export function deviceId(): string {
   return id;
 }
 
-export function ownedMeetings(): OwnedMeetingKey[] {
+/** Bukti pembuat rapat dari sebelum ada login. */
+export function legacyMeetings(): { code: string; ownerToken: string }[] {
   try {
-    return JSON.parse(localStorage.getItem(OWNED_KEY) ?? "[]") as OwnedMeetingKey[];
+    return JSON.parse(localStorage.getItem(LEGACY_KEY) ?? "[]");
   } catch {
     return [];
   }
 }
 
-export function rememberMeeting(key: OwnedMeetingKey) {
-  const others = ownedMeetings().filter((m) => m.code !== key.code);
-  localStorage.setItem(OWNED_KEY, JSON.stringify([key, ...others].slice(0, 200)));
+export function forgetLegacyMeetings() {
+  localStorage.removeItem(LEGACY_KEY);
 }
 
-export function forgetMeeting(code: string) {
-  localStorage.setItem(
-    OWNED_KEY,
-    JSON.stringify(ownedMeetings().filter((m) => m.code !== code)),
-  );
+/** Halaman yang dibuka lagi setelah masuk. Tidak lewat URL, karena link rapat bisa memuat kunci enkripsi. */
+export function openSignIn(page: "/login" | "/register", returnTo = "/") {
+  sessionStorage.setItem(RETURN_KEY, returnTo);
+  window.location.assign(page);
 }
 
-export function ownerTokenFor(code: string): string | undefined {
-  return ownedMeetings().find((m) => m.code === code)?.ownerToken;
-}
-
-export function personalMeetingCode(): string | null {
-  return localStorage.getItem(PERSONAL_KEY);
-}
-
-export function rememberPersonalMeeting(code: string) {
-  localStorage.setItem(PERSONAL_KEY, code);
+export function returnAddress(): string {
+  return sessionStorage.getItem(RETURN_KEY) ?? "/";
 }

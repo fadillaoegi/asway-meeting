@@ -36,6 +36,8 @@ export function loadConfig() {
     port,
     dev: !production,
     dataDirectory: process.env.DATA_DIR ?? ".data",
+    // Bawaannya Postgres di docker-compose.yaml.
+    databaseUrl: required("DATABASE_URL", "postgres://asway:asway-local-development-only@127.0.0.1:5433/asway"),
     livekit: {
       url: required("LIVEKIT_URL", "ws://localhost:7880"),
       apiKey: required("LIVEKIT_API_KEY", "devkey"),

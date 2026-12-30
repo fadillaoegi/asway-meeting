@@ -8,7 +8,7 @@ import type {
   SessionView,
 } from "@/contracts";
 import type { CapturedShare, ShareOptions } from "@/client/gateways/capture";
-import { deviceId, ownerTokenFor, tabId } from "@/client/gateways/identity";
+import { deviceId, tabId } from "@/client/gateways/identity";
 import { MediaRoom } from "@/client/gateways/media-room";
 import { Signaling } from "@/client/gateways/signaling";
 import { SpeechCaptions } from "@/client/gateways/speech";
@@ -87,7 +87,6 @@ export class MeetingController {
         name: usePreferences.getState().name,
         tabId: tabId(),
         deviceId: deviceId(),
-        ownerToken: ownerTokenFor(code),
       });
     } catch (error) {
       this.signaling.close();

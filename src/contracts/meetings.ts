@@ -76,7 +76,8 @@ export const updateMeetingSchema = z
   .partial();
 export type UpdateMeetingPayload = z.infer<typeof updateMeetingSchema>;
 
-export const ownedMeetingsSchema = z.object({
+/** Rapat yang dibuat di browser ini sebelum ada login. */
+export const claimMeetingsSchema = z.object({
   meetings: z.array(z.object({ code: z.string(), ownerToken: z.string() })).max(200),
 });
 
@@ -87,6 +88,8 @@ export interface PublicMeetingView {
   requiresPasscode: boolean;
   e2ee: boolean;
   live: boolean;
+  /** Hubungan yang bertanya dengan rapat ini. */
+  viewer: "owner" | "account" | "guest";
 }
 
 export interface OwnedMeetingView {
@@ -100,11 +103,6 @@ export interface OwnedMeetingView {
   options: MeetingOptions;
   live: boolean;
   createdAt: number;
-}
-
-export interface CreatedMeeting {
-  meeting: OwnedMeetingView;
-  ownerToken: string;
 }
 
 /** Catatan satu rapat yang sudah selesai, hanya untuk pemiliknya. */

@@ -32,7 +32,11 @@ export default defineConfig({
     url: baseURL,
     reuseExistingServer: true,
     timeout: 60_000,
-    // Server yang dinyalakan tes tidak menyentuh Google Drive walau .env.local mengaturnya.
-    env: { GOOGLE_DRIVE_ROOT_FOLDER: "", GOOGLE_DRIVE_KEY_FILE: "" },
+    // Server yang dinyalakan tes memakai database sendiri, dan tidak menyentuh Google Drive walau .env.local mengaturnya.
+    env: {
+      DATABASE_URL: "postgres://asway:asway-local-development-only@127.0.0.1:5433/asway_e2e",
+      GOOGLE_DRIVE_ROOT_FOLDER: "",
+      GOOGLE_DRIVE_KEY_FILE: "",
+    },
   },
 });

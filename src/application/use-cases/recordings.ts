@@ -15,8 +15,8 @@ export class RecordingsUseCase {
     private readonly ids: IdGenerator,
   ) {}
 
-  async list(code: string, ownerToken: string | undefined): Promise<RecordingView[]> {
-    await this.assertOwner(code, ownerToken);
+  async list(code: string, accountId: string): Promise<RecordingView[]> {
+    await this.assertOwner(code, accountId);
     return (await this.recordings.listByMeeting(code)).map((recording) => ({
       id: recording.id,
       topic: recording.topic,
@@ -28,15 +28,15 @@ export class RecordingsUseCase {
   }
 
   /** Link lama tidak berlaku lagi setelah berhenti dibagikan, walau nanti dibagikan ulang. */
-  async share(code: string, ownerToken: string | undefined, id: string, shared: boolean): Promise<void> {
-    const recording = await this.owned(code, ownerToken, id);
+  async share(code: string, accountId: string, id: string, shared: boolean): Promise<void> {
+    const recording = await this.owned(code, accountId, id);
     await this.recordings.update(recording.id, (current) => {
       current.shareKey = shared ? (current.shareKey ?? this.ids.uuid()) : null;
     });
   }
 
-  async delete(code: string, ownerToken: string | undefined, id: string): Promise<void> {
-    await this.erase(await this.owned(code, ownerToken, id));
+  async delete(code: string, accountId: string, id: string): Promise<void> {
+    await this.erase(await this.owned(code, accountId, id));
   }
 
   /** Dipakai saat rapatnya dihapus; tanpa rapat, tidak ada lagi yang bisa membuka rekamannya. */
@@ -71,16 +71,16 @@ export class RecordingsUseCase {
     for (const { file } of recording.parts) await this.files.delete(file);
   }
 
-  private async owned(code: string, ownerToken: string | undefined, id: string): Promise<Recording> {
-    await this.assertOwner(code, ownerToken);
+  private async owned(code: string, accountId: string, id: string): Promise<Recording> {
+    await this.assertOwner(code, accountId);
     const recording = await this.recordings.find(id);
     if (recording?.meetingCode !== code) throw new DomainError("not_found", "Rekaman tidak ditemukan.");
     return recording;
   }
 
-  private async assertOwner(code: string, ownerToken: string | undefined) {
+  private async assertOwner(code: string, accountId: string) {
     const meeting = await this.meetings.find(code);
-    if (!meeting?.isOwnedBy(ownerToken)) throw new DomainError("not_found", "Rapat tidak ditemukan.");
+    if (!meeting?.isOwnedBy(accountId)) throw new DomainError("not_found", "Rapat tidak ditemukan.");
   }
 }
 

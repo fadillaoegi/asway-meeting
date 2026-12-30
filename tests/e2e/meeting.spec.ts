@@ -6,6 +6,7 @@ import {
   expectInside,
   expectPlaying,
   hostTool,
+  signUp,
   tile,
   tileMenu,
   tileVideo,
@@ -13,6 +14,7 @@ import {
 } from "./helpers";
 
 test("beranda: rapat baru langsung menuju prejoin sebagai host", async ({ page }) => {
+  await signUp(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Mulai rapat baru" }).click();
   await expect(page).toHaveURL(/\/j\/\d{11}\?pwd=/);
@@ -22,6 +24,7 @@ test("beranda: rapat baru langsung menuju prejoin sebagai host", async ({ page }
 });
 
 test("beranda: menjadwalkan, melihat undangan, lalu menghapus", async ({ page }) => {
+  await signUp(page);
   await page.goto("/");
   await page.getByRole("button", { name: "Jadwalkan rapat" }).click();
   await page.getByLabel("Topik").fill("Sinkron mingguan");
@@ -290,4 +293,17 @@ test("suspend mematikan aktivitas peserta", async ({ browser, page }) => {
   await expect(budi.getByRole("button", { name: "Start Video" })).toBeVisible();
   await expect(budi.getByRole("button", { name: "Unmute", exact: true })).toBeVisible();
   await expect(budi.getByRole("button", { name: "Share Screen", exact: true })).toBeDisabled();
+});
+
+test("jam selalu 24 jam, juga di browser berbahasa Inggris", async ({ browser }) => {
+  const page = await (await browser.newContext({ locale: "en-US" })).newPage();
+  await signUp(page);
+  await page.goto("/");
+  await page.getByRole("button", { name: "Schedule a meeting" }).click();
+  await page.getByLabel("Topic").fill("Evening sync");
+  await page.getByLabel("Start time").selectOption("21");
+  await page.getByLabel("Start minute").selectOption("35");
+  await page.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByText(/21:35/).first()).toBeVisible();
+  await expect(page.getByText(/\d\s?(AM|PM)\b/)).toHaveCount(0);
 });

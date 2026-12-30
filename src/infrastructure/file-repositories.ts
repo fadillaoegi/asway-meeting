@@ -5,39 +5,12 @@ import type {
   FileStorage,
   MaterialsRepository,
   MeetingReportRepository,
-  MeetingRepository,
   Report,
   ReportRepository,
 } from "../application/ports";
 import type { MeetingReport, UploadedFile } from "../contracts";
-import { DEFAULT_MEETING_OPTIONS, Meeting, type MeetingProps } from "../domain/meeting/meeting";
 import type { MeetingMaterials } from "../domain/session/types";
 import { JsonStore } from "./json-store";
-
-export class JsonMeetingRepository implements MeetingRepository {
-  private readonly store: JsonStore<Record<string, MeetingProps>>;
-
-  constructor(directory: string) {
-    this.store = new JsonStore(path.join(directory, "meetings.json"), {});
-  }
-
-  async find(code: string) {
-    const props = (await this.store.read())[code];
-    if (!props) return null;
-    // Rapat yang dibuat sebelum sebuah opsi ada memakai nilai bawaannya.
-    return new Meeting({ ...props, options: { ...DEFAULT_MEETING_OPTIONS, ...props.options } });
-  }
-  save(meeting: Meeting) {
-    return this.store.update((all) => {
-      all[meeting.code] = meeting.props;
-    });
-  }
-  delete(code: string) {
-    return this.store.update((all) => {
-      delete all[code];
-    });
-  }
-}
 
 export class JsonReportRepository implements ReportRepository {
   private readonly store: JsonStore<Report[]>;

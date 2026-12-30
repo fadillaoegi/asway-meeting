@@ -1,17 +1,20 @@
 # Asway Meeting
 
 Rapat video di browser: Next.js + TypeScript, dengan [LiveKit](https://livekit.io) sebagai media server.
-Belum ada login. Peserta cukup mengisi nama, dan pembuat rapat dikenali dari browser yang dipakai membuatnya.
+Membuat rapat butuh akun; peserta cukup membuka link dan mengisi nama. Akun dan rapat disimpan di PostgreSQL 18.
 
 ## Menjalankan
 
 ```bash
 brew install livekit pnpm  # sekali saja
 pnpm install
-pnpm run dev           # aplikasi di :3000 dan LiveKit di :7880
+pnpm run dev           # Postgres di :5433 (Docker), aplikasi di :3000, dan LiveKit di :7880
 ```
 
-Rekaman cloud dan live streaming butuh Docker Desktop yang sudah menyala:
+Docker Desktop harus sudah menyala. Untuk memakai Postgres lain, isi `DATABASE_URL` di `.env.local`, lalu jalankan
+`pnpm run dev:app` dan `pnpm run dev:media` di dua terminal. Tabelnya dibuat sendiri saat server menyala.
+
+Rekaman cloud dan live streaming:
 
 ```bash
 pnpm run dev:cloud     # pengganti pnpm run dev, ditambah Redis dan LiveKit Egress di Docker
@@ -29,6 +32,7 @@ atau di Pengaturan > Umum. Teksnya ada di `src/client/i18n`.
 | Perintah                  | Kegunaan |
 | ------------------------- | -------- |
 | `pnpm test`               | Tes aturan rapat |
+| `pnpm run test:db`        | Tes penyimpanan ke Postgres sungguhan, di database sementara; butuh `pnpm run dev:db` |
 | `pnpm run test:e2e`       | Tes multi-browser dengan kamera tiruan (butuh Google Chrome) |
 | `pnpm run test:e2e:cloud` | Tes rekaman cloud dan live streaming; jalankan `pnpm run dev:cloud` dulu, butuh `ffmpeg` |
 | `pnpm run typecheck`      | Pemeriksaan tipe |
@@ -45,7 +49,7 @@ Dependensi hanya mengarah ke dalam, dan ESLint menolak impor yang melanggar.
 src/domain          Aturan rapat murni, tanpa library (MeetingSession, Meeting, jadwal)
 src/contracts       Bentuk data antara browser dan server, divalidasi dengan zod
 src/application     Use case dan port
-src/infrastructure  Implementasi port: LiveKit, file JSON, memori
+src/infrastructure  Implementasi port: Postgres, LiveKit, file JSON, memori
 src/server          Perangkaian (container), konfigurasi, WebSocket
 src/app             Halaman dan route HTTP Next.js
 src/client          Antarmuka React; hanya mengenal contracts
@@ -57,7 +61,8 @@ baru dan menyesuaikan hak kirim audio/video di LiveKit. Pembatasan dari host dit
 
 ## Production
 
-Isi variabel di `.env.example`, lalu `pnpm run build` dan `pnpm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS.
+Isi variabel di `.env.example`, lalu `pnpm run build` dan `pnpm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS, dan
+proxy di depan aplikasi harus mengirim header `X-Forwarded-Proto`. Cadangkan database Postgres dan `DATA_DIR`.
 
 Untuk rekaman cloud, jalankan LiveKit dengan Redis dan LiveKit Egress, lalu isi `CLOUD_RECORDING`,
 `RECORDER_PAGE_URL`, dan `EGRESS_OUTPUT_DIR`. `docker-compose.yaml` hanya untuk pengembangan karena kuncinya terbuka.
@@ -70,5 +75,5 @@ Gambar dan video latar yang diunggah disimpan di `DATA_DIR/backgrounds`. Untuk m
 3. Isi `GOOGLE_DRIVE_ROOT_FOLDER` (ID folder dari URL-nya) dan `GOOGLE_DRIVE_KEY_FILE` di `.env.local` untuk
    development atau `.env` untuk production, lalu jalankan ulang server.
 
-Rapat yang sedang berlangsung disimpan di memori dan undangan di `DATA_DIR`, jadi jalankan **satu** instance
+Rapat yang sedang berlangsung disimpan di memori, dan laporan serta rekaman di `DATA_DIR`, jadi jalankan **satu** instance
 saja. Untuk lebih dari satu, ganti `InMemorySessionStore` dan repository di `src/server/container.ts`.

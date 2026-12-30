@@ -5,6 +5,7 @@ import type { ParticipantChannel } from "../application/ports";
 import { clientMessageSchema, type ServerMessage } from "../contracts";
 import { isDomainError } from "../domain/shared/domain-error";
 import type { Container } from "./container";
+import { sessionToken } from "./session-cookie";
 
 const HEARTBEAT_MS = 10_000;
 const MAX_MESSAGE_BYTES = 256 * 1024;
@@ -18,7 +19,9 @@ export class SocketGateway implements ParticipantChannel {
   private readonly sockets = new Map<string, WebSocket>();
 
   handleUpgrade(request: IncomingMessage, socket: Duplex, head: Buffer, container: Container) {
-    this.server.handleUpgrade(request, socket, head, (ws) => this.accept(ws, container));
+    this.server.handleUpgrade(request, socket, head, (ws) =>
+      this.accept(ws, container, sessionToken(request.headers.cookie)),
+    );
   }
 
   send(participantId: string, message: ServerMessage) {
@@ -36,7 +39,7 @@ export class SocketGateway implements ParticipantChannel {
     if (ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(message));
   }
 
-  private accept(ws: WebSocket, container: Container) {
+  private accept(ws: WebSocket, container: Container, login: string | undefined) {
     let identity: { code: string; participantId: string } | null = null;
     let joining = false;
     let alive = true;
@@ -74,8 +77,12 @@ export class SocketGateway implements ParticipantChannel {
         if (message.type === "join") {
           if (identity || joining) return;
           joining = true;
-          await container.attendance
-            .join(message.payload, (participantId) => accept(message.payload.code, participantId))
+          const { payload } = message;
+          await container.accounts
+            .current(login)
+            .then((account) =>
+              container.attendance.join(payload, account?.id ?? null, (id) => accept(payload.code, id)),
+            )
             .finally(() => {
               joining = false;
             });

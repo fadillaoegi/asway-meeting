@@ -1,12 +1,14 @@
 export type DomainErrorCode =
   | "not_found"
+  | "unauthenticated"
   | "forbidden"
   | "invalid"
   | "wrong_passcode"
   | "locked"
   | "removed"
   | "full"
-  | "share_busy";
+  | "share_busy"
+  | "too_many";
 
 /** Pelanggaran aturan bisnis. `message` aman ditampilkan ke pengguna. */
 export class DomainError extends Error {

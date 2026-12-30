@@ -9,6 +9,11 @@ export const HomeEntry = dynamic(() => import("./home/home"), {
   loading: () => <Splash className="bg-paper text-muted" />,
 });
 
+export const AuthEntry = dynamic(() => import("./auth/auth-page"), {
+  ssr: false,
+  loading: () => <Splash className="bg-paper text-muted" />,
+});
+
 export const MeetingEntry = dynamic(() => import("./meeting/meeting-app"), {
   ssr: false,
   loading: () => <Splash className="bg-stage text-fog" />,

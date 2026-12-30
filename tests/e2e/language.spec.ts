@@ -1,5 +1,5 @@
 import { type Browser, expect, type Page } from "@playwright/test";
-import { createMeeting, enterAsHost, expectInside, type TestMeeting, test } from "./helpers";
+import { createMeeting, enterAsHost, expectInside, signUp, type TestMeeting, test } from "./helpers";
 
 /** Kata yang hanya ada di teks Indonesia; nama orang dan topik di tes ini sengaja tidak memuatnya. */
 const INDONESIAN =
@@ -35,27 +35,29 @@ async function enterInEnglish(browser: Browser, meeting: TestMeeting, name: stri
 
 test("bahasa mengikuti browser, bisa diganti, dan pilihannya diingat", async ({ browser }) => {
   const english = await openWith(browser, "en-GB", "/");
-  await expect(english.getByRole("button", { name: "New meeting" })).toBeVisible();
+  await expect(english.getByRole("button", { name: "Join a meeting" })).toBeVisible();
   await expect(english.locator("html")).toHaveAttribute("lang", "en");
   await expectEnglish(english);
 
   await english.getByLabel("Language").selectOption("id");
-  await expect(english.getByRole("button", { name: "Mulai rapat baru" })).toBeVisible();
+  await expect(english.getByRole("button", { name: "Gabung rapat" })).toBeVisible();
   await expect(english.locator("html")).toHaveAttribute("lang", "id");
   await english.reload();
-  await expect(english.getByRole("button", { name: "Mulai rapat baru" })).toBeVisible();
+  await expect(english.getByRole("button", { name: "Gabung rapat" })).toBeVisible();
   await english.getByLabel("Bahasa").selectOption("auto");
-  await expect(english.getByRole("button", { name: "New meeting" })).toBeVisible();
+  await expect(english.getByRole("button", { name: "Join a meeting" })).toBeVisible();
 
   const indonesian = await openWith(browser, "id-ID", "/");
-  await expect(indonesian.getByRole("button", { name: "Mulai rapat baru" })).toBeVisible();
+  await expect(indonesian.getByRole("button", { name: "Gabung rapat" })).toBeVisible();
   const german = await openWith(browser, "de-DE", "/");
-  await expect(german.getByRole("button", { name: "New meeting" })).toBeVisible();
+  await expect(german.getByRole("button", { name: "Join a meeting" })).toBeVisible();
 });
 
 test("beranda dalam bahasa Inggris: jadwal, undangan, dan semua dialog", async ({ browser }) => {
   const page = await openWith(browser, "en-US", "/");
   const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await signUp(page, "Amy");
+  await page.reload();
   await button("Join a meeting").click();
   await page.getByLabel("Meeting ID or invite link").fill("12");
   await button("Continue").click();

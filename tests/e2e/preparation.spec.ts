@@ -1,11 +1,12 @@
 import type { Page } from "@playwright/test";
 import { expect } from "@playwright/test";
-import { createMeeting, enter, enterAsHost, expectInside, expectPlaying, test } from "./helpers";
+import { createMeeting, enter, enterAsHost, expectInside, expectPlaying, signUp, test } from "./helpers";
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
 
 test("polling dan breakout disiapkan sebelum rapat, lalu host share ke semua room", async ({ browser, page }) => {
   test.slow();
+  await signUp(page);
   const response = await page.request.post("/api/meetings", {
     data: {
       topic: "Pelatihan",
@@ -14,14 +15,8 @@ test("polling dan breakout disiapkan sebelum rapat, lalu host share ke semua roo
       schedule: { startsAt: Date.now() + 3_600_000, durationMinutes: 60, timeZone: "Asia/Jakarta", recurrence: "none" },
     },
   });
-  const { meeting: created, ownerToken } = await response.json();
-  const meeting = { ...created, ownerToken };
+  const meeting = { ...(await response.json()), session: await page.context().cookies() };
   await page.goto("/");
-  await page.evaluate(
-    ([code, token]) => localStorage.setItem("asway.meetings", JSON.stringify([{ code, ownerToken: token }])),
-    [meeting.code, ownerToken],
-  );
-  await page.reload();
 
   const menu = () => page.getByRole("button", { name: "Menu Pelatihan" });
   await menu().click();

@@ -1,28 +1,26 @@
 "use client";
 
 import Image from "next/image";
-import { CalendarPlus, Globe, Link2, MoreHorizontal, Plus, Video } from "lucide-react";
+import { CalendarPlus, Globe, Link2, LogOut, MoreHorizontal, Plus, Video } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
-import type { MeetingKind, OwnedMeetingView } from "@/contracts";
-import {
-  forgetMeeting,
-  personalMeetingCode,
-  rememberMeeting,
-  rememberPersonalMeeting,
-} from "@/client/gateways/identity";
+import type { AccountView, MeetingKind, OwnedMeetingView } from "@/contracts";
+import { authApi } from "@/client/gateways/auth-api";
+import { openSignIn } from "@/client/gateways/identity";
 import { forgetKey } from "@/client/gateways/e2ee";
 import { meetingsApi } from "@/client/gateways/meetings-api";
 import {
   formatCode,
   formatDateTime,
+  formatTime,
   inviteLink,
   parseInvite,
   RECURRENCE_LABEL,
 } from "@/client/format";
 import { useNow } from "@/client/hooks";
 import { currentLocale, t, translate, useLanguage } from "@/client/i18n";
+import { ownPhoto } from "@/client/photo";
 import { usePreferences } from "@/client/preferences";
-import { Button, Field, Input, MenuItem, Modal, Popover } from "@/client/ui";
+import { Avatar, Button, Field, Input, MenuItem, Modal, Popover } from "@/client/ui";
 import { LanguageSelect } from "@/client/settings/language-select";
 import { InviteDialog } from "./invite-dialog";
 import { PrepareRoomsDialog } from "./prepare-rooms-dialog";
@@ -43,6 +41,8 @@ const open = (meeting: { code: string; passcode: string; e2eeKey?: string }) =>
 export default function Home() {
   useLanguage();
   const name = usePreferences((s) => s.name);
+  /** undefined = belum diketahui, null = belum masuk. */
+  const [account, setAccount] = useState<AccountView | null>();
   const [meetings, setMeetings] = useState<OwnedMeetingView[] | null>(null);
   const [dialog, setDialog] = useState<Dialog>(null);
   const [error, setError] = useState("");
@@ -51,6 +51,10 @@ export default function Home() {
 
   const load = useCallback(async () => {
     try {
+      const current = await authApi.me();
+      setAccount(current);
+      if (!current) return setMeetings([]);
+      await meetingsApi.claimLegacy();
       setMeetings(await meetingsApi.listOwned());
     } catch (e) {
       setMeetings([]);
@@ -67,14 +71,10 @@ export default function Home() {
     setStarting(true);
     setError("");
     try {
-      const existing = kind === "personal" && meetings?.find((m) => m.code === personalMeetingCode());
-      if (existing) return open(existing);
-      const { meeting, ownerToken } = await meetingsApi.create({
+      const meeting = await meetingsApi.create({
         kind,
         topic: kind !== "personal" ? defaultTopic : name ? t("Ruang pribadi {name}", { name }) : t("Ruang pribadi saya"),
       });
-      rememberMeeting({ code: meeting.code, ownerToken });
-      if (kind === "personal") rememberPersonalMeeting(meeting.code);
       open(meeting);
     } catch (e) {
       setError((e as Error).message);
@@ -86,8 +86,16 @@ export default function Home() {
     if (!window.confirm(t("Hapus rapat “{topic}”? Link undangannya tidak akan berlaku lagi, dan rekaman cloud-nya ikut terhapus.", { topic: meeting.topic }))) return;
     try {
       await meetingsApi.delete(meeting.code);
-      forgetMeeting(meeting.code);
       forgetKey(meeting.code);
+      await load();
+    } catch (e) {
+      setError((e as Error).message);
+    }
+  }
+
+  async function signOut() {
+    try {
+      await authApi.logout();
       await load();
     } catch (e) {
       setError((e as Error).message);
@@ -125,6 +133,7 @@ export default function Home() {
         <span className="flex items-center gap-2 text-muted">
           <Globe className="size-4 shrink-0 max-sm:hidden" />
           <LanguageSelect aria-label={t("Bahasa")} />
+          {account && <AccountMenu account={account} onSignOut={() => void signOut()} />}
         </span>
       </header>
 
@@ -132,18 +141,41 @@ export default function Home() {
         <section>
           <Clock />
           <div className="mt-8 flex flex-col gap-3 sm:max-w-sm">
-            <Button className="h-12 text-base" disabled={starting} onClick={() => void start("instant")}>
-              <Video className="size-5" /> {starting ? t("Menyiapkan…") : t("Mulai rapat baru")}
-            </Button>
-            <Button variant="quiet" className="h-12 text-base" onClick={() => setDialog({ kind: "join" })}>
+            {account && (
+              <Button className="h-12 text-base" disabled={starting} onClick={() => void start("instant")}>
+                <Video className="size-5" /> {starting ? t("Menyiapkan…") : t("Mulai rapat baru")}
+              </Button>
+            )}
+            <Button
+              variant={account === null ? "primary" : "quiet"}
+              className="h-12 text-base"
+              onClick={() => setDialog({ kind: "join" })}
+            >
               <Plus className="size-5" /> {t("Gabung rapat")}
             </Button>
-            <Button variant="quiet" className="h-12 text-base" onClick={() => setDialog({ kind: "schedule" })}>
-              <CalendarPlus className="size-5" /> {t("Jadwalkan rapat")}
-            </Button>
-            <Button variant="ghost" disabled={starting} onClick={() => void start("personal")}>
-              <Link2 className="size-4" /> {t("Mulai dengan Personal Meeting ID")}
-            </Button>
+            {account && (
+              <>
+                <Button variant="quiet" className="h-12 text-base" onClick={() => setDialog({ kind: "schedule" })}>
+                  <CalendarPlus className="size-5" /> {t("Jadwalkan rapat")}
+                </Button>
+                <Button variant="ghost" disabled={starting} onClick={() => void start("personal")}>
+                  <Link2 className="size-4" /> {t("Mulai dengan Personal Meeting ID")}
+                </Button>
+              </>
+            )}
+            {account === null && (
+              <>
+                <Button variant="quiet" className="h-12 text-base" onClick={() => openSignIn("/login")}>
+                  {t("Masuk||akun")}
+                </Button>
+                <Button variant="ghost" onClick={() => openSignIn("/register")}>
+                  {t("Buat akun")}
+                </Button>
+                <p className="text-sm text-muted">
+                  {t("Akun dibutuhkan untuk memulai dan menjadwalkan rapat. Untuk bergabung, cukup link atau Meeting ID.")}
+                </p>
+              </>
+            )}
           </div>
           {error && (
             <p role="alert" className="mt-4 text-sm text-danger">
@@ -152,28 +184,30 @@ export default function Home() {
           )}
         </section>
 
-        <section aria-label={t("Rapat Anda")} className="flex flex-col gap-8">
-          <div>
-            <h2 className="mb-3 font-semibold">{t("Akan datang")}</h2>
-            {meetings === null ? (
-              <p className="text-sm text-muted">{t("Memuat…")}</p>
-            ) : upcoming.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">
-                {t("Belum ada rapat terjadwal. Rapat yang Anda jadwalkan akan muncul di sini.")}
-              </p>
-            ) : (
-              <ul className="divide-y divide-line rounded-xl border border-line bg-white">{upcoming.map(row)}</ul>
-            )}
-          </div>
-          {others.length > 0 && (
+        {account !== null && (
+          <section aria-label={t("Rapat Anda")} className="flex flex-col gap-8">
             <div>
-              <h2 className="mb-3 font-semibold">{t("Sebelumnya dan ruang pribadi")}</h2>
-              <ul className="divide-y divide-line rounded-xl border border-line bg-white">
-                {others.slice(0, 20).map(row)}
-              </ul>
+              <h2 className="mb-3 font-semibold">{t("Akan datang")}</h2>
+              {meetings === null ? (
+                <p className="text-sm text-muted">{t("Memuat…")}</p>
+              ) : upcoming.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-line p-6 text-sm text-muted">
+                  {t("Belum ada rapat terjadwal. Rapat yang Anda jadwalkan akan muncul di sini.")}
+                </p>
+              ) : (
+                <ul className="divide-y divide-line rounded-xl border border-line bg-white">{upcoming.map(row)}</ul>
+              )}
             </div>
-          )}
-        </section>
+            {others.length > 0 && (
+              <div>
+                <h2 className="mb-3 font-semibold">{t("Sebelumnya dan ruang pribadi")}</h2>
+                <ul className="divide-y divide-line rounded-xl border border-line bg-white">
+                  {others.slice(0, 20).map(row)}
+                </ul>
+              </div>
+            )}
+          </section>
+        )}
       </main>
 
       {dialog?.kind === "join" && <JoinDialog onClose={() => setDialog(null)} />}
@@ -207,12 +241,36 @@ export default function Home() {
   );
 }
 
+function AccountMenu({ account, onSignOut }: { account: AccountView; onSignOut(): void }) {
+  const photo = usePreferences((s) => s.photo);
+  return (
+    <Popover
+      align="end"
+      trigger={(props) => (
+        <button {...props} type="button" aria-label={t("Akun {name}", { name: account.name })} className="shrink-0 rounded-full">
+          <Avatar name={account.name} photo={ownPhoto(photo)} className="size-9 text-sm" />
+        </button>
+      )}
+    >
+      {() => (
+        <>
+          <p className="max-w-64 truncate px-3 pt-2 font-medium">{account.name}</p>
+          <p className="max-w-64 truncate px-3 pb-2 text-xs text-fog">{account.email}</p>
+          <MenuItem onClick={onSignOut}>
+            <LogOut className="size-4" /> {t("Keluar||akun")}
+          </MenuItem>
+        </>
+      )}
+    </Popover>
+  );
+}
+
 function Clock() {
   const now = new Date(useNow());
   return (
     <div>
       <p className="text-6xl font-semibold tracking-tight tabular-nums">
-        {now.toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" })}
+        {formatTime(now.getTime())}
       </p>
       <p className="mt-2 text-muted">
         {now.toLocaleDateString(currentLocale(), { weekday: "long", day: "numeric", month: "long", year: "numeric" })}

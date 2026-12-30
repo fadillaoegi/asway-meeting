@@ -1,17 +1,18 @@
 import type { ParticipantChannel } from "../application/ports";
 import { Broadcasts } from "../application/broadcasts";
 import { SessionRunner } from "../application/session-runner";
+import { AccountsUseCase } from "../application/use-cases/accounts";
 import { AttendanceUseCase } from "../application/use-cases/attendance";
 import { BackgroundsUseCase } from "../application/use-cases/backgrounds";
 import { ExecuteCommandUseCase } from "../application/use-cases/execute-command";
 import { FilesUseCase } from "../application/use-cases/files";
 import { MeetingsUseCase } from "../application/use-cases/meetings";
 import { RecordingsUseCase } from "../application/use-cases/recordings";
+import { scryptPasswords, secretTokens } from "../infrastructure/credentials";
 import {
   DiskFileStorage,
   JsonMaterialsRepository,
   JsonMeetingReportRepository,
-  JsonMeetingRepository,
   JsonReportRepository,
 } from "../infrastructure/file-repositories";
 import { DiskBackgrounds, JsonBackgroundRepository } from "../infrastructure/background-storage";
@@ -19,6 +20,13 @@ import { GoogleDrive } from "../infrastructure/google-drive";
 import { InMemorySessionStore } from "../infrastructure/in-memory-session-store";
 import { LiveKitEgressExporter } from "../infrastructure/livekit-egress-exporter";
 import { LiveKitMediaGateway } from "../infrastructure/livekit-media-gateway";
+import {
+  PostgresAccountRepository,
+  PostgresLoginSessionRepository,
+} from "../infrastructure/postgres/account-repositories";
+import { migrate, openDatabase } from "../infrastructure/postgres/database";
+import { PostgresMeetingRepository } from "../infrastructure/postgres/meeting-repository";
+import { migrations } from "../infrastructure/postgres/migrations";
 import { DiskRecordingFiles, JsonRecordingRepository } from "../infrastructure/recording-storage";
 import {
   consoleLogger,
@@ -31,7 +39,8 @@ import type { Config } from "./config";
 /** Satu-satunya tempat implementasi konkret dirangkai. */
 export function createContainer(config: Config, channel: ParticipantChannel) {
   const sessions = new InMemorySessionStore();
-  const meetings = new JsonMeetingRepository(config.dataDirectory);
+  const database = openDatabase(config.databaseUrl, consoleLogger);
+  const meetings = new PostgresMeetingRepository(database);
   const files = new DiskFileStorage(config.dataDirectory);
   const reports = new JsonReportRepository(config.dataDirectory);
   const meetingReports = new JsonMeetingReportRepository(config.dataDirectory);
@@ -68,6 +77,16 @@ export function createContainer(config: Config, channel: ParticipantChannel) {
   );
 
   return {
+    /** Menyiapkan tabel; dipanggil sekali sebelum server menerima permintaan. */
+    prepare: () => migrate(database, migrations(config.dataDirectory)),
+    accounts: new AccountsUseCase(
+      new PostgresAccountRepository(database),
+      new PostgresLoginSessionRepository(database),
+      scryptPasswords,
+      secretTokens,
+      systemIds,
+      systemClock,
+    ),
     meetings: new MeetingsUseCase(
       meetings,
       sessions,

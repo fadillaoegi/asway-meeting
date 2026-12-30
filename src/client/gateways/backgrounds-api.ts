@@ -1,7 +1,7 @@
 import { MAX_BACKGROUND_IMAGE_BYTES, MAX_BACKGROUND_VIDEO_BYTES, type UploadedBackground } from "@/contracts";
 import { t, translate } from "@/client/i18n";
 import type { UploadedBackdrop } from "@/client/preferences";
-import { ApiError, call } from "./meetings-api";
+import { ApiError, call } from "./http";
 
 const MAX_WIDTH = 1920;
 const MAX_HEIGHT = 1080;

@@ -12,9 +12,9 @@ async function dropSocket(page: Page) {
 test("koneksi sinyal yang putus tersambung lagi tanpa kehilangan peran atau video", async ({ browser, page }) => {
   const meeting = await createMeeting(page);
   const host = await (await browser.newContext()).newPage();
+  await host.context().addCookies(meeting.session);
   await host.addInitScript(
-    ([code, ownerToken]) => {
-      localStorage.setItem("asway.meetings", JSON.stringify([{ code, ownerToken }]));
+    () => {
       const list: WebSocket[] = [];
       Object.assign(window, {
         __sockets: list,
@@ -26,7 +26,6 @@ test("koneksi sinyal yang putus tersambung lagi tanpa kehilangan peran atau vide
         },
       });
     },
-    [meeting.code, meeting.ownerToken],
   );
   await host.goto(`/j/${meeting.code}`);
   await host.getByLabel("Nama Anda").fill("Hana Host");

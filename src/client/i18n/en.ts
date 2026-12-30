@@ -7,6 +7,23 @@
  * - `||konteks` di ujung kunci membedakan kata Indonesia yang sama; bagian itu tidak ditampilkan.
  */
 export const en = {
+  // Akun
+  "Masuk||akun": "Sign in",
+  "Keluar||akun": "Sign out",
+  "Buat akun": "Create account",
+  "Masuk ke Asway Meeting": "Sign in to Asway Meeting",
+  "Buat akun Asway Meeting": "Create your Asway Meeting account",
+  Email: "Email",
+  "Minimal 8 karakter.": "At least 8 characters.",
+  "Memproses…": "Working…",
+  "Belum punya akun?": "Don't have an account?",
+  "Sudah punya akun?": "Already have an account?",
+  "Bergabung tanpa akun": "Join without an account",
+  "Anda host rapat ini?": "Are you hosting this meeting?",
+  "Akun {name}": "Account: {name}",
+  "Akun dibutuhkan untuk memulai dan menjadwalkan rapat. Untuk bergabung, cukup link atau Meeting ID.":
+    "You need an account to start and schedule meetings. To join one, a link or Meeting ID is enough.",
+
   // Umum
   "Memuat…": "Loading…",
   Batal: "Cancel",
@@ -198,6 +215,7 @@ export const en = {
   Topik: "Topic",
   Tanggal: "Date",
   "Jam mulai": "Start time",
+  "Menit mulai": "Start minute",
   Durasi: "Duration",
   Pengulangan: "Recurrence",
   Keamanan: "Security",

@@ -1,8 +1,26 @@
-# Mesin perekam untuk rekaman cloud dan live streaming. Dijalankan oleh `pnpm run dev:cloud`.
-# Kuncinya sama dengan livekit.dev.yaml, jadi hanya untuk pengembangan lokal.
+# Database (`pnpm run dev`), serta mesin perekam untuk rekaman cloud dan live streaming (`pnpm run dev:cloud`).
+# Password dan kuncinya terbuka, jadi hanya untuk pengembangan lokal.
 name: asway-meeting
 
 services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER: asway
+      POSTGRES_PASSWORD: asway-local-development-only
+      POSTGRES_DB: asway
+    ports:
+      # Bukan 5432, supaya tidak bertabrakan dengan Postgres proyek lain.
+      - "127.0.0.1:5433:5432"
+    volumes:
+      - postgres:/var/lib/postgresql
+      - ./scripts/postgres-init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      # Lewat jaringan, karena saat pertama kali disiapkan Postgres hanya menjawab lewat soket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "asway"]
+      interval: 1s
+      retries: 60
+
   redis:
     image: redis:8-alpine
     command: redis-server --save "" --appendonly no --loglevel warning
@@ -32,3 +50,6 @@ services:
         # Bawaannya 4 CPU per rekaman; diturunkan supaya rekaman dan siaran bisa berjalan bersamaan.
         cpu_cost:
           room_composite_cpu_cost: 2
+
+volumes:
+  postgres:

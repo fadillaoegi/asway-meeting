@@ -9,7 +9,7 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 
 ## Keputusan dari pemilik proyek
 
-- Login **belum dibuat dulu**, supaya aplikasi mudah dicek.
+- Login dan pendaftaran memakai **PostgreSQL 18 di Docker** (30 Desember 2026). Sebelumnya sengaja ditunda supaya aplikasi mudah dicek.
 - Setiap pekerjaan selesai dicatat di file MD agar agent AI lain bisa melanjutkan.
 - Rekaman cloud dan live streaming **dikerjakan lebih dulu** dari fitur AI, dan rekamannya disimpan di komputer ini dulu, bukan di penyimpanan cloud.
 - Pengelola paket adalah **pnpm**, bukan npm. Jangan menambah `package-lock.json` lagi.
@@ -21,7 +21,7 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 
 | Tahap | Isi | Status |
 | ----- | --- | ------ |
-| 1 | Jadwal, prejoin, audio, video dan layout, share screen, chat, reaksi, peran, keamanan | Selesai, kecuali daftar di bawah |
+| 1 | Akun (daftar, masuk, keluar), jadwal, prejoin, audio, video dan layout, share screen, chat, reaksi, peran, keamanan | Selesai, kecuali daftar di bawah |
 | 2 | Breakout rooms, rekaman lokal, polling/kuis, whiteboard, live caption dan terjemahannya, interpretasi bahasa, laporan kehadiran | Selesai |
 | 2 | Rekaman cloud, live streaming (RTMP) | Selesai, file disimpan di `.data/recordings` |
 | 3 | AI Companion: ringkasan, action item, tanya jawab, smart recording | Belum |
@@ -29,7 +29,7 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 
 ### Bagian Tahap 1 yang belum ada
 
-- Login, SSO, dan registrasi peserta (menunggu keputusan soal login).
+- Lupa password dan verifikasi email (butuh layanan pengirim email), ganti password, hapus akun, SSO, dan registrasi peserta rapat.
 - Remote control: tidak mungkin dari browser, butuh aplikasi desktop.
 
 ### Bagian Tahap 2 yang belum ada
@@ -42,7 +42,7 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - **Terjemahan caption** hanya di Chrome komputer dan hanya untuk bahasa yang didukung Chrome (Jawa, misalnya, tidak).
 - **E2EE** melindungi video, suara, dan share screen. Chat, reaksi, whiteboard, dan file tetap melewati server; live caption dimatikan.
 - **Interpretasi bahasa** mengatur volume di browser pendengar. Semua saluran tetap terkirim, jadi ini bukan pembatasan akses.
-- **Breakout yang disiapkan** mencocokkan nama saat masuk, karena belum ada login. Siapa pun yang memakai nama itu ikut ditempatkan; host tetap melihat dan bisa memindahkannya.
+- **Breakout yang disiapkan** mencocokkan nama saat masuk, karena peserta boleh bergabung tanpa akun. Siapa pun yang memakai nama itu ikut ditempatkan; host tetap melihat dan bisa memindahkannya.
 - **Share ke semua room** tidak berlaku untuk whiteboard, dan anotasinya hanya terlihat di ruangan asal.
 - **Immersive view** memotong latar di browser penonton. Yang memakai avatar tetap tampil dalam bingkai, karena model hanya mengenali orang. Rekaman lokal tetap memakai susunan biasa, bukan ruangan bersama.
 - **Rekaman cloud dan live streaming** hanya aktif lewat `pnpm run dev:cloud` (`CLOUD_RECORDING=1`); tanpa itu menunya tidak muncul. Hanya ruang utama yang direkam, tidak tersedia pada rapat E2EE, dan memakai suara asli (tanpa penerjemah).
@@ -55,7 +55,12 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - **Custom server (`server.ts`)**: route handler Next.js 16 tidak mendukung WebSocket. SSE dihindari karena browser membatasi 6 koneksi per situs di HTTP/1.1, sehingga menguji dengan banyak tab akan macet.
 - **LiveKit** untuk audio/video. Semua pemakaiannya terkurung di `src/infrastructure/livekit-media-gateway.ts` (server) serta `src/client/gateways/media-room.ts`, `video-effects.ts`, `effect-processor.ts`, dan `src/client/settings/use-camera-preview.ts` (browser).
 - **Pembatasan ditegakkan di server**: `MeetingSession.mediaPermissions()` menentukan hak, lalu `SessionRunner` menyamakannya di LiveKit. Jangan hanya menyembunyikan tombol.
-- **Identitas tanpa login**: `ownerToken` di localStorage membuktikan pembuat rapat; `tabId` membuktikan peserta yang sama setelah refresh; `deviceId` dipakai untuk memblokir yang dikeluarkan. Peserta yang memakai browser atau perangkat lain tetap bisa lolos dari blokir sampai ada login.
+- **Akun seperti Zoom**: membuat dan mengelola rapat butuh akun, bergabung tidak. Aturannya di `src/domain/account` dan `src/application/use-cases/accounts.ts`; route-nya `/api/auth/{register,login,logout,me}`. Pemilik rapat (`Meeting.ownerId`) dikenali dari cookie, juga di WebSocket (`SocketGateway` membacanya saat koneksi dibuka).
+- **Login**: password diacak dengan scrypt bawaan Node (ongkosnya ikut disimpan, jadi bisa dinaikkan). Cookie `asway_session` berisi token acak, HttpOnly, SameSite=Lax, berlaku 30 hari; database hanya menyimpan sidik jari SHA-256-nya. `Secure` dipasang bila permintaannya HTTPS, jadi **proxy di production harus mengirim `X-Forwarded-Proto`**. Salah password dibatasi 10 kali per email per 15 menit; hitungannya di memori.
+- **Postgres** (`src/infrastructure/postgres`) memakai `pg` tanpa ORM. Tabel dibuat `migrations.ts` saat server menyala; tambah migrasi baru di ujung, jangan mengubah yang lama. Container-nya milik proyek ini sendiri (`asway-meeting-postgres-1`, port 5433), memakai image `postgres:18-alpine` yang sudah ada. Container `mmivf-postgres-1` milik proyek lain, jangan dipakai.
+- **Rapat dari sebelum ada login** disalin sekali dari `.data/meetings.json` ke tabel `meetings` dengan `claim_token`. Saat pembuatnya masuk di browser lamanya, `meetingsApi.claimLegacy()` menukar bukti di localStorage menjadi kepemilikan akun. File JSON-nya dibiarkan sebagai cadangan dan tidak dibaca lagi.
+- **Alamat kembali setelah masuk** disimpan di sessionStorage (`openSignIn`), bukan di URL, karena link rapat bisa memuat kunci E2EE.
+- **Identitas peserta**: `tabId` membuktikan peserta yang sama setelah refresh; `deviceId` dipakai untuk memblokir yang dikeluarkan. Peserta yang memakai browser atau perangkat lain tetap bisa lolos dari blokir, karena bergabung tidak butuh akun.
 - **Breakout room = ruang LiveKit terpisah** (`<ruang utama>-<id room>`), jadi suara dan video benar-benar terisolasi. Tempat setiap orang ada di `Participant.room`; chat, share, reaksi, caption, dan "mute all" hanya berlaku untuk yang seruangan (`MeetingSession.peersOf`). Saat pindah, server mengirim `admitted` dengan kredensial baru, dan klien menyambung ulang.
 - **Rekaman lokal** disusun di browser perekam (`src/client/meeting/recorder.ts`): kanvas 1280x720 dan campuran semua suara, lalu diunduh. Hanya Chrome/Edge. Peserta butuh izin host, dan semua orang diberi tahu.
 - **Live caption** memakai pengenal suara browser (`src/client/gateways/speech.ts`): setiap orang hanya mentranskrip mikrofonnya sendiri. Di Chrome, suara itu **diproses server Google**. Peserta diberi tahu dan bisa mematikannya di menu Captions.
@@ -73,8 +78,9 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - **Ruang LiveKit yang kosong** dibiarkan terbuka 6 jam (`EMPTY_ROOM_SECONDS`). Bawaannya 20 detik, dan itu mematikan rekaman saat semua orang di breakout room.
 - **File rekaman** dibuka lewat `/api/recordings/<kunci>/<bagian>`; kuncinya milik pemilik atau link berbagi, karena elemen `<video>` tidak bisa mengirim header. Untuk pindah ke S3, ganti `RecordingFiles` dan output di `LiveKitEgressExporter`.
 - **Dua bahasa** (`src/client/i18n`): teks Indonesia di kode menjadi kuncinya, `t("Simpan")`, dan `en.ts` berisi padanan Inggrisnya. TypeScript menolak teks yang belum terdaftar. Bahasa dipilih dari `navigator.languages` (Jawa dan Sunda ikut Indonesia, bahasa lain ikut Inggris) atau dari pilihan pengguna di beranda dan Pengaturan > Umum.
+- **Jam selalu 24 jam** di kedua bahasa (`formatTime` dan `formatDateTime` di `src/client/format.ts`; jangan memanggil `toLocaleTimeString` langsung). Kolom "Jam mulai" memakai dua pilihan (jam dan menit per 5 menit), bukan `<input type="time">`, karena kolom bawaan browser mengikuti pengaturan laptop dan bisa menampilkan AM/PM.
 - **Pesan server tetap berbahasa Indonesia** dan diterjemahkan di browser penerima (`server-messages.ts`), karena satu rapat bisa berisi peserta dengan bahasa berbeda. Tes unit gagal bila ada `DomainError` baru yang belum punya padanan.
-- **Foto profil**: opsional; tanpa foto yang tampil inisial nama (`src/client/photo.ts`, komponen `Avatar`). Dipilih sebelum masuk atau di Pengaturan > Profil, dipotong menjadi 256x256 di browser, dan disimpan di localStorage karena belum ada login. Di server fotonya hanya ada di memori (`Participant.photo`) selama orangnya di rapat; tampilan rapat hanya membawa id-nya, gambarnya diambil lewat `/api/meetings/<kode>/photos/<id>`. Host bisa menyembunyikan semua foto (`allowPhotos`), dan "Suspend aktivitas peserta" ikut mematikannya. Pada rapat E2EE foto tetap melewati server.
+- **Foto profil**: opsional; tanpa foto yang tampil inisial nama (`src/client/photo.ts`, komponen `Avatar`). Dipilih sebelum masuk atau di Pengaturan > Profil, dipotong menjadi 256x256 di browser, dan disimpan di localStorage; belum ikut akun. Di server fotonya hanya ada di memori (`Participant.photo`) selama orangnya di rapat; tampilan rapat hanya membawa id-nya, gambarnya diambil lewat `/api/meetings/<kode>/photos/<id>`. Host bisa menyembunyikan semua foto (`allowPhotos`), dan "Suspend aktivitas peserta" ikut mematikannya. Pada rapat E2EE foto tetap melewati server.
 - **Latar, filter, dan avatar** (`src/client/gateways/effect-processor.ts`, `video-effects.ts`) dipilih terpisah dan bisa dipakai bersamaan; latar gambar juga dipakai di belakang avatar. Semuanya lewat **satu** prosesor yang diganti isinya, bukan ditukar: LiveKit mengirim gambar kamera asli sesaat setiap kali prosesor ditukar, dan prosesor bawaannya juga mengirim satu gambar asli saat mulai. Efek lama tetap tampil sampai yang baru siap. Bila gambar latar gagal dimuat saat kamera dinyalakan, yang dipakai blur. Menghapus unggahan yang sedang dipakai juga menggantinya dengan blur, bukan "Tidak ada".
 - **Latar diganti saat kamera mati**: track kameranya dilepas, lalu dibuat baru lengkap dengan efeknya saat dinyalakan. `MediaRoom.setCam` menunggu antrean pengaturan dulu.
 - **Latar gambar, video, dan green screen** disusun `src/client/gateways/backdrop-compositor.ts`, shader WebGL sendiri di kanvas yang sama dengan pencari orang (topengnya tekstur di sana). Penyusun LiveKit hanya dipakai untuk blur: ia tidak bisa memberi hasil transparan dan membuat `ImageBitmap` baru setiap latarnya diganti, jadi tidak cocok untuk video.
@@ -84,9 +90,9 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - **Drive aktif bila `GOOGLE_DRIVE_ROOT_FOLDER` dan `GOOGLE_DRIVE_KEY_FILE` diisi**; tanpa itu gambar tinggal di disk, dan yang tertinggal di disk dikirim begitu Drive dipasang. Di komputer ini `.env.local` (diabaikan git) memakai folder root Shared Drive ERP dan menunjuk langsung ke file kunci di proyek ERP, dengan izin pemilik proyek (30 Desember 2026). Filenya ada di subfolder `asway-meeting-backgrounds`. `pnpm start` membaca `.env`, bukan `.env.local`, jadi server production perlu diatur sendiri. Folder `keys/` diabaikan git.
 - **Menghapus di Shared Drive**: service account ERP hanya boleh memindahkan ke sampah. Drive menjawab `DELETE` dengan **404** walau filenya ada, jadi 404 tidak berarti sudah terhapus; `GoogleDrive.remove` selalu melanjutkan dengan memindahkannya ke sampah.
 - **Tes dan Drive**: server yang dinyalakan Playwright mematikan Drive, dan setiap tes menghapus unggahannya sendiri. Bila menguji server dev yang sudah menyala dengan `.env.local`, unggahan tes tetap sempat masuk ke Drive lalu ke sampah; lebih baik pakai server terpisah lewat `BASE_URL`.
-- **Id latar adalah izinnya**: acak, dan hanya disimpan di localStorage pengunggah (`uploadedBackgrounds`), karena belum ada login. Karena siapa pun bisa mengunggah, dibatasi: gambar 5 MB (browser mengubahnya ke JPEG 1920x1080), video MP4/MOV/WebM 30 MB dan 1080p (dikirim apa adanya, termasuk suaranya), serta 300 unggahan atau 2 GB per jam untuk seluruh server. Jenisnya dikenali dari isi file, bukan dari keterangan pengirim.
+- **Id latar adalah izinnya**: acak, dan hanya disimpan di localStorage pengunggah (`uploadedBackgrounds`); belum ikut akun. Karena tamu pun bisa mengunggah, dibatasi: gambar 5 MB (browser mengubahnya ke JPEG 1920x1080), video MP4/MOV/WebM 30 MB dan 1080p (dikirim apa adanya, termasuk suaranya), serta 300 unggahan atau 2 GB per jam untuk seluruh server. Jenisnya dikenali dari isi file, bukan dari keterangan pengirim.
 - **Logo**: `public/asway-logo.png` (lengkap dengan tulisan, 322x380) dan `public/asway-mark.png` (gambarnya saja, dipakai di beranda), keduanya berlatar transparan. Ikon tab ada di `src/app/favicon.ico` dan `icon.png`; `apple-icon.png` sengaja berlatar putih karena iOS menghitamkan bagian transparan. Sumbernya screenshot, jadi buram bila diperbesar; ganti bila ada file SVG atau resolusi besar. Tulisannya cokelat tua dan tidak terbaca di latar gelap.
-- **Penyimpanan**: undangan, laporan, bahan rapat, lampiran chat, dan latar yang belum terkirim ke Drive di `.data/`; rapat berjalan di memori. Hanya aman untuk satu instance, dan rapat yang berlangsung hilang bila server dimatikan.
+- **Penyimpanan**: akun, login, dan rapat di Postgres; laporan, rekaman, bahan rapat, lampiran chat, dan latar yang belum terkirim ke Drive di `.data/`; rapat berjalan di memori. Hanya aman untuk satu instance, dan rapat yang berlangsung hilang bila server dimatikan.
 
 ## Cara menambah fitur rapat
 
@@ -120,13 +126,14 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - Error hydration dengan atribut asing di `<body>` (misalnya `cz-shortcut-listen`) berasal dari ekstensi browser, bukan aplikasi. `<body>` di `src/app/layout.tsx` memakai `suppressHydrationWarning` untuk itu.
 - Jangan panggil `t()` di konstanta modul, karena bahasanya terkunci saat file dimuat. Pakai `msg()` di konstantanya dan `translate()` saat ditampilkan.
 - `t()` bukan hook. Pergantian bahasa menggambar ulang seluruh halaman dari `useLanguage()` di komponen teratas (Home, MeetingApp, SharedRecording). Bila nanti memakai `memo()` atau React Compiler, teks di bawahnya tidak ikut berganti kecuali komponennya memanggil `useLanguage()` sendiri.
-- Tes e2e memakai `locale: "id-ID"`. `BASE_URL=http://localhost:3100 pnpm exec playwright test` menguji server lain tanpa menyentuh data di server dev.
+- Tes e2e memakai `locale: "id-ID"`. `BASE_URL=http://localhost:3100 pnpm exec playwright test` menguji server lain tanpa menyentuh data di server dev. Beri server itu `DATA_DIR` dan `DATABASE_URL` sendiri (database `asway_e2e` sudah disediakan), karena setiap tes mendaftarkan akun baru.
 - MediaPipe menulis pesan INFO lewat `console.error`, sehingga penanda "1 Issue" muncul di mode dev. Tidak berdampak.
 
 ## Hasil tes terakhir (30 Desember 2026)
 
-- `pnpm test`: 100 lolos. `pnpm run lint` dan pemeriksaan tipe bersih. `pnpm run build` berhasil.
-- Seluruh `pnpm run test:e2e` (41 skenario, termasuk 4 soal bahasa, 2 soal foto profil, dan 2 soal latar) lolos terhadap server production dalam 2,2 menit.
+- `pnpm test`: 111 lolos. `pnpm run test:db`: 5 lolos, terhadap Postgres 18.4 sungguhan. `pnpm run lint` dan pemeriksaan tipe bersih. `pnpm run build` berhasil.
+- Seluruh `pnpm run test:e2e` (45 skenario, termasuk 3 soal akun) lolos sekali jalan terhadap server production dan database `asway_e2e`, 1,9 menit. 3 skenario cloud dilewati.
+- Login dicoba di luar tes tetap: rapat dari `meetings.json` pindah ke akun; Postgres dimatikan lalu dinyalakan saat server berjalan (permintaan gagal dengan pesan umum, lalu pulih sendiri); server yang dinyalakan tanpa Postgres berhenti dengan pesan yang jelas. **Belum diuji**: login lewat HTTPS di belakang proxy, dan rapat yang sedang berlangsung saat Postgres mati.
 - Tes latar unggahan mengamati gambar yang diterima peserta lain selama latar diganti-ganti dan kamera dimatikan lalu dinyalakan: tidak ada gambar kamera asli. Diulang 3 kali, 3 lolos. Pengamatnya sendiri dibuktikan dengan memilih "Tidak ada".
 - Ganti latar sekitar 0,1 detik, latar pertama sekitar 1 detik (memuat model); diukur di komputer ini dengan kamera tiruan. Potongan orang dan green screen dilihat langsung memakai gambar orang buatan sebagai kamera, dengan layar hijau yang terangnya tidak rata dan dengan dinding krem. **Belum dicoba dengan green screen dan kamera sungguhan.**
 - Dua skenario latar diulang 3 kali: 6 dari 6 lolos. Kelancaran di komputer ini (Mac, kamera tiruan 720p): 30 gambar per detik untuk blur, gambar, video, maupun green screen, dengan utas utama sibuk 3 sampai 7%. Laptop lama belum diukur.
@@ -152,5 +159,6 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 
 ## Langkah berikutnya
 
-1. Coba siaran ke YouTube atau Twitch dengan stream key milik pemilik proyek.
-2. Tahap 3 (AI), butuh API key dan persetujuan biaya. Transkrip dari live caption di `MeetingState.captions` bisa menjadi bahan ringkasan, tetapi saat ini hanya ada di browser masing-masing.
+1. Lupa password dan verifikasi email; tentukan dulu layanan pengirim emailnya.
+2. Coba siaran ke YouTube atau Twitch dengan stream key milik pemilik proyek.
+3. Tahap 3 (AI), butuh API key dan persetujuan biaya. Transkrip dari live caption di `MeetingState.captions` bisa menjadi bahan ringkasan, tetapi saat ini hanya ada di browser masing-masing.

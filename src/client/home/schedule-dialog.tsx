@@ -2,7 +2,6 @@
 
 import { type FormEvent, useId, useState } from "react";
 import type { MeetingOptions, OwnedMeetingView, Recurrence } from "@/contracts";
-import { rememberMeeting } from "@/client/gateways/identity";
 import { ensureKey } from "@/client/gateways/e2ee";
 import { meetingsApi } from "@/client/gateways/meetings-api";
 import { RECURRENCE_LABEL } from "@/client/format";
@@ -24,6 +23,28 @@ const timeValue = (d: Date) => `${pad(d.getHours())}:${pad(d.getMinutes())}`;
 function nextHalfHour() {
   const step = 30 * 60_000;
   return new Date(Math.ceil((Date.now() + 60_000) / step) * step);
+}
+
+const HOURS = Array.from({ length: 24 }, (_, hour) => pad(hour));
+const MINUTES = Array.from({ length: 12 }, (_, step) => pad(step * 5));
+
+/** Pengganti kolom jam bawaan browser, yang memakai AM/PM bila pengaturan laptopnya begitu. */
+function TimeSelect({ id, value, onChange }: { id: string; value: string; onChange(value: string): void }) {
+  const [hour, minute] = value.split(":");
+  // Rapat lama bisa dimulai di menit yang bukan kelipatan lima.
+  const minutes = MINUTES.includes(minute) ? MINUTES : [...MINUTES, minute].sort();
+  const options = (values: string[]) => values.map((item) => <option key={item}>{item}</option>);
+  return (
+    <div className="flex items-center gap-2">
+      <Select id={id} value={hour} onChange={(e) => onChange(`${e.target.value}:${minute}`)}>
+        {options(HOURS)}
+      </Select>
+      <span aria-hidden>:</span>
+      <Select aria-label={t("Menit mulai")} value={minute} onChange={(e) => onChange(`${hour}:${e.target.value}`)}>
+        {options(minutes)}
+      </Select>
+    </div>
+  );
 }
 
 const DEFAULTS: MeetingOptions = {
@@ -91,9 +112,8 @@ export function ScheduleDialog({
           schedule,
           options,
         });
-        rememberMeeting({ code: created.meeting.code, ownerToken: created.ownerToken });
-        if (options.e2ee) ensureKey(created.meeting.code);
-        onSaved(created.meeting);
+        if (options.e2ee) ensureKey(created.code);
+        onSaved(created);
       }
     } catch (e) {
       setError((e as Error).message);
@@ -132,7 +152,7 @@ export function ScheduleDialog({
             </Field>
             <Field label={t("Jam mulai")}>
               {(id) => (
-                <Input id={id} type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
+                <TimeSelect id={id} value={time} onChange={setTime} />
               )}
             </Field>
             <Field label={t("Durasi")}>

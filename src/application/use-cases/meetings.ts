@@ -1,5 +1,4 @@
 import type {
-  CreatedMeeting,
   CreateMeetingPayload,
   MeetingPreparation,
   MeetingReport,
@@ -37,24 +36,30 @@ export class MeetingsUseCase {
     private readonly clock: Clock,
   ) {}
 
-  async create(input: CreateMeetingPayload): Promise<CreatedMeeting> {
-    const ownerToken = this.ids.uuid();
+  /** Setiap akun hanya punya satu ruang pribadi; meminta lagi mengembalikan yang sudah ada. */
+  async create(accountId: string, input: CreateMeetingPayload): Promise<OwnedMeetingView> {
+    if (input.kind === "personal") {
+      const owned = await this.meetings.listByOwner(accountId);
+      const existing = owned.find(({ props }) => props.kind === "personal");
+      if (existing) return this.toOwnedView(existing);
+    }
     const meeting = new Meeting({
       code: await this.freeCode(input.kind === "personal" ? PERSONAL_ID_LENGTH : MEETING_ID_LENGTH),
       topic: input.topic.trim(),
       kind: input.kind,
       passcode: input.passcode ?? this.ids.passcode(),
       hostKey: this.ids.digits(6),
-      ownerToken,
+      ownerId: accountId,
+      claimToken: null,
       createdAt: this.clock.now(),
       schedule: input.schedule ?? null,
       options: { ...DEFAULT_MEETING_OPTIONS, ...input.options },
     });
     await this.meetings.save(meeting);
-    return { meeting: this.toOwnedView(meeting), ownerToken };
+    return this.toOwnedView(meeting);
   }
 
-  async lookup(code: string): Promise<PublicMeetingView> {
+  async lookup(code: string, accountId: string | null): Promise<PublicMeetingView> {
     const meeting = await this.meetings.find(code);
     if (!meeting) throw new DomainError("not_found", "Meeting ID tidak ditemukan.");
     return {
@@ -63,32 +68,34 @@ export class MeetingsUseCase {
       requiresPasscode: meeting.props.passcode !== "",
       e2ee: meeting.props.options.e2ee,
       live: this.isLive(code),
+      viewer: meeting.isOwnedBy(accountId) ? "owner" : accountId ? "account" : "guest",
     };
   }
 
-  /** Rapat yang sudah dihapus atau token-nya salah dilewati begitu saja. */
-  async listOwned(keys: { code: string; ownerToken: string }[]): Promise<OwnedMeetingView[]> {
-    const found = await Promise.all(
-      keys.map(async ({ code, ownerToken }) => {
-        const meeting = await this.meetings.find(code);
-        return meeting?.isOwnedBy(ownerToken) ? this.toOwnedView(meeting) : null;
-      }),
-    );
-    return found.filter((view) => view !== null);
+  async listOwned(accountId: string): Promise<OwnedMeetingView[]> {
+    return (await this.meetings.listByOwner(accountId)).map((meeting) => this.toOwnedView(meeting));
+  }
+
+  /** Rapat yang sudah dihapus, sudah diambil, atau buktinya salah dilewati begitu saja. */
+  async claim(accountId: string, keys: { code: string; ownerToken: string }[]): Promise<void> {
+    for (const { code, ownerToken } of keys) {
+      const claimed = (await this.meetings.find(code))?.claimedBy(accountId, ownerToken);
+      if (claimed) await this.meetings.save(claimed);
+    }
   }
 
   async update(
     code: string,
-    ownerToken: string | undefined,
+    accountId: string,
     changes: UpdateMeetingPayload,
   ): Promise<OwnedMeetingView> {
-    const meeting = (await this.owned(code, ownerToken)).with(changes);
+    const meeting = (await this.owned(code, accountId)).with(changes);
     await this.meetings.save(meeting);
     return this.toOwnedView(meeting);
   }
 
-  async delete(code: string, ownerToken: string | undefined): Promise<void> {
-    await this.owned(code, ownerToken);
+  async delete(code: string, accountId: string): Promise<void> {
+    await this.owned(code, accountId);
     if (this.isLive(code)) {
       throw new DomainError("invalid", "Rapat sedang berlangsung. Akhiri dulu sebelum dihapus.");
     }
@@ -97,23 +104,23 @@ export class MeetingsUseCase {
     await this.materials.delete(code);
   }
 
-  async listReports(code: string, ownerToken: string | undefined): Promise<MeetingReport[]> {
-    await this.owned(code, ownerToken);
+  async listReports(code: string, accountId: string): Promise<MeetingReport[]> {
+    await this.owned(code, accountId);
     return this.reports.listByMeeting(code);
   }
 
-  async preparation(code: string, ownerToken: string | undefined): Promise<MeetingPreparation> {
-    await this.owned(code, ownerToken);
+  async preparation(code: string, accountId: string): Promise<MeetingPreparation> {
+    await this.owned(code, accountId);
     const { polls, breakout } = await this.materials.find(code);
     return { polls, breakout };
   }
 
   async prepare(
     code: string,
-    ownerToken: string | undefined,
+    accountId: string,
     { polls, breakout }: Partial<MeetingPreparation>,
   ): Promise<MeetingPreparation> {
-    await this.owned(code, ownerToken);
+    await this.owned(code, accountId);
     // Sesi yang sudah terbuka memegang salinannya sendiri dan akan menimpa perubahan ini.
     if (this.sessions.get(code)) {
       throw new DomainError("invalid", "Rapat ini sedang dibuka. Atur dari dalam rapat.");
@@ -123,12 +130,12 @@ export class MeetingsUseCase {
       ...(polls && { polls: Polls.from(polls).drafts() }),
       ...(breakout && { breakout }),
     });
-    return this.preparation(code, ownerToken);
+    return this.preparation(code, accountId);
   }
 
-  private async owned(code: string, ownerToken: string | undefined): Promise<Meeting> {
+  private async owned(code: string, accountId: string): Promise<Meeting> {
     const meeting = await this.meetings.find(code);
-    if (!meeting?.isOwnedBy(ownerToken)) {
+    if (!meeting?.isOwnedBy(accountId)) {
       throw new DomainError("not_found", "Rapat tidak ditemukan.");
     }
     return meeting;

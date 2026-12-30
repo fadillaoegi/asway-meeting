@@ -1,11 +1,11 @@
 import { preparationSchema } from "@/contracts";
-import { body, container, ownerToken, respond } from "../../../_lib/http";
+import { account, body, container, respond } from "../../../_lib/http";
 
 type Context = RouteContext<"/api/meetings/[code]/preparation">;
 
 export function GET(request: Request, { params }: Context) {
   return respond(async () =>
-    container().meetings.preparation((await params).code, ownerToken(request)),
+    container().meetings.preparation((await params).code, (await account(request)).id),
   );
 }
 
@@ -13,7 +13,7 @@ export function PUT(request: Request, { params }: Context) {
   return respond(async () =>
     container().meetings.prepare(
       (await params).code,
-      ownerToken(request),
+      (await account(request)).id,
       await body(request, preparationSchema.partial()),
     ),
   );

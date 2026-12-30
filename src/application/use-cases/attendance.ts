@@ -39,11 +39,15 @@ export class AttendanceUseCase {
   ) {}
 
   /** `onAccepted` dipanggil sebelum siaran pertama, agar saluran peserta sudah siap menerima. */
-  async join(input: JoinPayload, onAccepted: (participantId: string) => void): Promise<void> {
+  async join(
+    input: JoinPayload,
+    accountId: string | null,
+    onAccepted: (participantId: string) => void,
+  ): Promise<void> {
     const meeting = await this.meetings.find(input.code);
     if (!meeting) throw new DomainError("not_found", "Meeting ID tidak ditemukan.");
 
-    const isOwner = meeting.isOwnedBy(input.ownerToken);
+    const isOwner = meeting.isOwnedBy(accountId);
     if (!isOwner) meeting.assertPasscode(input.passcode);
 
     const materials = await this.materials.find(input.code);

@@ -1,4 +1,5 @@
 import type { MediaCredentials, MeetingReport, ServerMessage, UploadedFile } from "../../contracts";
+import type { Account } from "../../domain/account/account";
 import type { Meeting } from "../../domain/meeting/meeting";
 import type { MeetingSession } from "../../domain/session/meeting-session";
 import type { Recording } from "../../domain/recording/recording";
@@ -6,8 +7,41 @@ import type { MediaPermissions, MeetingMaterials, Participant } from "../../doma
 
 export interface MeetingRepository {
   find(code: string): Promise<Meeting | null>;
+  listByOwner(accountId: string): Promise<Meeting[]>;
   save(meeting: Meeting): Promise<void>;
   delete(code: string): Promise<void>;
+}
+
+export interface AccountRepository {
+  findByEmail(email: string): Promise<{ account: Account; passwordHash: string } | null>;
+  /** false = emailnya sudah dipakai. */
+  add(account: Account, passwordHash: string): Promise<boolean>;
+}
+
+/** Satu browser yang sedang masuk. */
+export interface LoginSession {
+  tokenDigest: string;
+  accountId: string;
+  createdAt: number;
+  expiresAt: number;
+}
+
+export interface LoginSessionRepository {
+  add(session: LoginSession): Promise<void>;
+  findAccount(tokenDigest: string, now: number): Promise<Account | null>;
+  delete(tokenDigest: string): Promise<void>;
+}
+
+export interface PasswordHasher {
+  hash(password: string): Promise<string>;
+  verify(password: string, hash: string): Promise<boolean>;
+}
+
+export interface SecretTokens {
+  /** Acak dan tidak bisa ditebak. */
+  create(): string;
+  /** Sidik jari yang aman disimpan; tidak bisa dikembalikan menjadi token. */
+  digest(token: string): string;
 }
 
 /** Rapat yang sedang berlangsung beserta data pendampingnya. */

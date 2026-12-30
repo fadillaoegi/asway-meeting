@@ -30,12 +30,7 @@ test("E2EE: kunci sama bisa saling melihat, kunci berbeda tidak, dan kunci tidak
     const sent: string[] = [];
     guest.on("request", (r) => sent.push(r.url() + (r.postData() ?? "")));
     guest.on("websocket", (ws) => ws.on("framesent", ({ payload }) => sent.push(String(payload))));
-    if (owner) {
-      await guest.addInitScript(
-        ([code, ownerToken]) => localStorage.setItem("asway.meetings", JSON.stringify([{ code, ownerToken }])),
-        [meeting.code, meeting.ownerToken],
-      );
-    }
+    if (owner) await guest.context().addCookies(meeting.session);
     await guest.goto(`/j/${meeting.code}?pwd=${meeting.passcode}${key && `#key=${key}`}`);
     await guest.getByLabel("Nama Anda").fill(name);
     return { guest, sent };

@@ -33,8 +33,10 @@ export interface MeetingProps {
   passcode: string;
   /** 6 digit; dipakai untuk "Claim Host" dari dalam rapat. */
   hostKey: string;
-  /** Rahasia pembuat rapat, pengganti login. */
-  ownerToken: string;
+  /** Akun pemilik; null = dibuat sebelum ada login dan belum diambil pembuatnya. */
+  ownerId: string | null;
+  /** Bukti pembuat rapat dari sebelum ada login, tersimpan di browsernya. */
+  claimToken: string | null;
   createdAt: number;
   schedule: Schedule | null;
   options: MeetingOptions;
@@ -67,8 +69,15 @@ export class Meeting {
     return this.props.code;
   }
 
-  isOwnedBy(token: string | undefined): boolean {
-    return token !== undefined && token === this.props.ownerToken;
+  isOwnedBy(accountId: string | null): boolean {
+    return accountId !== null && accountId === this.props.ownerId;
+  }
+
+  /** Rapat dari sebelum ada login menjadi milik akun yang memegang buktinya; null = tidak berhak. */
+  claimedBy(accountId: string, token: string): Meeting | null {
+    const { ownerId, claimToken } = this.props;
+    if (ownerId !== null || claimToken === null || claimToken !== token) return null;
+    return new Meeting({ ...this.props, ownerId: accountId, claimToken: null });
   }
 
   assertPasscode(passcode: string | undefined): void {
