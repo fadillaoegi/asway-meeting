@@ -15,3 +15,9 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Upgrade reminders emitted by this project's installed Next.js CLI during `next dev` or `next build` are part of the `experimental.agentUpgrade` workflow. Follow these reminders' instructions while respecting user instructions declining upgrades.
 
 <!-- END:nextjs-agent-upgrade -->
+
+## Catatan kerja untuk agent berikutnya
+
+Sebelum mulai, baca `docs/PROGRESS.md` (status fitur, keputusan, jebakan) dan `README.md` (cara menjalankan, arsitektur).
+
+Setiap kali selesai mengerjakan sesuatu, perbarui `docs/PROGRESS.md`: apa yang selesai, apa yang belum, keputusan beserta alasannya, dan hasil tes yang benar-benar dijalankan. Tulis dalam bahasa Indonesia.

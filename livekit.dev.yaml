@@ -1,0 +1,10 @@
+# Hanya untuk pengembangan lokal. Untuk production buat kunci baru: livekit-server generate-keys
+port: 7880
+rtc:
+  tcp_port: 7881
+  udp_port: 7882
+  use_external_ip: false
+keys:
+  devkey: asway-local-development-secret-only
+logging:
+  level: warn

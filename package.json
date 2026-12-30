@@ -3,24 +3,46 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "next dev",
+    "dev": "concurrently -k -n app,media -c cyan,gray \"npm:dev:app\" \"npm:dev:media\"",
+    "dev:cloud": "sh scripts/dev-cloud.sh",
+    "dev:app": "tsx --env-file-if-exists=.env.local server.ts",
+    "dev:media": "livekit-server --config livekit.dev.yaml",
+    "dev:media:cloud": "until nc -z 127.0.0.1 6380; do sleep 1; done; livekit-server --config livekit.dev.yaml --redis-host 127.0.0.1:6380",
     "build": "next build",
-    "start": "next start",
-    "lint": "eslint"
+    "start": "NODE_ENV=production tsx --env-file-if-exists=.env server.ts",
+    "lint": "eslint",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "test:e2e:cloud": "CLOUD_RECORDING=1 playwright test cloud --workers=2"
   },
   "dependencies": {
+    "@livekit/track-processors": "^0.9.1",
+    "@mediapipe/tasks-vision": "0.10.14",
+    "livekit-client": "^2.26.3",
+    "livekit-server-sdk": "^2.21.0",
+    "lucide-react": "^1.96.0",
     "next": "16.5.3",
     "react": "19.3.1",
-    "react-dom": "19.3.1"
+    "react-dom": "19.3.1",
+    "tsx": "^4.23.16",
+    "ws": "^8.23.4",
+    "zod": "^4.6.7",
+    "zustand": "^5.1.1"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.1",
     "@tailwindcss/turbopack": "4.3.3",
-    "@types/node": "^20",
+    "@types/dom-mediacapture-transform": "^0.1.12",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
+    "@types/ws": "^8.18.2",
+    "concurrently": "^10.1.0",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
     "tailwindcss": "4.3.3",
-    "typescript": "^5"
+    "typescript": "^5",
+    "vitest": "^5.1.2"
   }
 }

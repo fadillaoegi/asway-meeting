@@ -1,0 +1,75 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: var(--font-geist-sans), system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), monospace;
+
+  --color-brand: #0b7d6e;
+  --color-brand-strong: #086557;
+  --color-brand-soft: #e3f3f0;
+  --color-danger: #d93a3f;
+  --color-danger-strong: #b92b30;
+  --color-speaking: #b7ee4b;
+
+  --color-ink: #17211f;
+  --color-muted: #5d6b68;
+  --color-line: #dbe3e1;
+  --color-paper: #f5f8f7;
+
+  --color-stage: #0f1413;
+  --color-bar: #171d1c;
+  --color-tile: #232b29;
+  --color-raised: #2c3634;
+  --color-edge: #38433f;
+  --color-fog: #a5b3af;
+
+  --animate-float-up: float-up 0.35s ease-out;
+  @keyframes float-up {
+    from {
+      opacity: 0;
+      transform: translateY(8px);
+    }
+  }
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+}
+
+button,
+select,
+summary {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-brand);
+  outline-offset: 2px;
+}
+
+.on-dark :focus-visible {
+  outline-color: var(--color-speaking);
+}
+
+dialog::backdrop {
+  background: rgb(8 14 12 / 0.55);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
