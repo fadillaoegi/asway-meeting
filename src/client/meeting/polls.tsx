@@ -3,11 +3,12 @@
 import { Check, Plus } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 import type { PollAnswer, PollDraft, PollQuestion, PollView, QuestionResult } from "@/contracts";
+import { msg, t, translate } from "@/client/i18n";
 import { newPoll, PollEditor } from "@/client/polls/poll-editor";
 import { Button, Input, Modal } from "@/client/ui";
 import { useController, useMe, useMeeting, useView } from "./context";
 
-const STATUS = { draft: "Belum dimulai", open: "Sedang berjalan", ended: "Selesai" };
+const STATUS = { draft: msg("Belum dimulai"), open: msg("Sedang berjalan"), ended: msg("Selesai") };
 
 /** Jendela polling untuk host dan co-host. */
 export function PollsDialog({ onClose }: { onClose(): void }) {
@@ -29,17 +30,17 @@ export function PollsDialog({ onClose }: { onClose(): void }) {
     void controller.send({ name: "poll_manage", pollId, action });
   return (
     <Modal
-      title="Polling dan kuis"
+      title={t("Polling dan kuis")}
       size="lg"
       onClose={onClose}
       footer={
         <Button onClick={() => setEditing(newPoll())}>
-          <Plus className="size-4" /> Buat polling
+          <Plus className="size-4" /> {t("Buat polling")}
         </Button>
       }
     >
       {polls.length === 0 && (
-        <p className="text-sm text-muted">Belum ada polling. Buat dulu, lalu mulai saat Anda siap bertanya.</p>
+        <p className="text-sm text-muted">{t("Belum ada polling. Buat dulu, lalu mulai saat Anda siap bertanya.")}</p>
       )}
       <ul className="flex flex-col gap-4">
         {polls.map((poll) => (
@@ -49,11 +50,11 @@ export function PollsDialog({ onClose }: { onClose(): void }) {
                 <h3 className="font-medium">{poll.title}</h3>
                 <p className="text-xs text-muted">
                   {[
-                    poll.quiz ? "Kuis" : "Polling",
-                    poll.anonymous && "anonim",
-                    STATUS[poll.status].toLowerCase(),
-                    poll.status !== "draft" && `${poll.responses} jawaban`,
-                    poll.shared && "hasil dibagikan",
+                    poll.quiz ? t("Kuis") : t("Polling||satuan"),
+                    poll.anonymous && t("anonim"),
+                    translate(STATUS[poll.status]).toLowerCase(),
+                    poll.status !== "draft" && t("{count} jawaban", { count: poll.responses }),
+                    poll.shared && t("hasil dibagikan"),
                   ]
                     .filter(Boolean)
                     .join(", ")}
@@ -61,26 +62,26 @@ export function PollsDialog({ onClose }: { onClose(): void }) {
               </div>
               {poll.status === "draft" && (
                 <Button variant="quiet" className="h-9" onClick={() => setEditing(poll)}>
-                  Ubah
+                  {t("Ubah")}
                 </Button>
               )}
               {poll.status !== "open" && (
                 <Button variant="quiet" className="h-9" onClick={act(poll.id, "delete")}>
-                  Hapus
+                  {t("Hapus")}
                 </Button>
               )}
               {poll.status === "ended" && (
                 <Button variant="quiet" className="h-9" onClick={act(poll.id, poll.shared ? "unshare" : "share")}>
-                  {poll.shared ? "Berhenti membagikan" : "Bagikan hasil"}
+                  {poll.shared ? t("Berhenti membagikan") : t("Bagikan hasil")}
                 </Button>
               )}
               {poll.status === "open" ? (
                 <Button variant="danger" className="h-9" onClick={act(poll.id, "end")}>
-                  Akhiri
+                  {t("Akhiri")}
                 </Button>
               ) : (
                 <Button className="h-9" disabled={running} onClick={act(poll.id, "launch")}>
-                  {poll.status === "draft" ? "Mulai" : "Ulangi"}
+                  {poll.status === "draft" ? t("Mulai") : t("Ulangi")}
                 </Button>
               )}
             </div>
@@ -106,7 +107,7 @@ export function PollPrompt() {
   const close = () => controller.store.setState({ dismissedPoll: key });
   if (poll.status === "open") return <AnswerForm key={key} poll={poll} onClose={close} />;
   return (
-    <Modal key={key} title={`Hasil: ${poll.title}`} onClose={close}>
+    <Modal key={key} title={t("Hasil: {title}", { title: poll.title })} onClose={close}>
       <Results poll={poll} />
     </Modal>
   );
@@ -124,7 +125,7 @@ function AnswerForm({ poll, onClose }: { poll: PollView; onClose(): void }) {
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await controller.send({ name: "poll_submit", pollId: poll.id, answers })) {
-      controller.toast("Jawaban terkirim");
+      controller.toast(t("Jawaban terkirim"));
     }
   }
   return (
@@ -133,12 +134,12 @@ function AnswerForm({ poll, onClose }: { poll: PollView; onClose(): void }) {
       onClose={onClose}
       footer={
         <Button type="submit" form={formId} disabled={!complete}>
-          Kirim jawaban
+          {t("Kirim jawaban")}
         </Button>
       }
     >
       <p className="mb-4 text-sm text-muted">
-        {poll.anonymous ? "Jawaban Anda anonim." : "Host bisa melihat nama Anda pada jawaban ini."}
+        {poll.anonymous ? t("Jawaban Anda anonim.") : t("Host bisa melihat nama Anda pada jawaban ini.")}
       </p>
       <form id={formId} onSubmit={submit} className="flex flex-col gap-6">
         {poll.questions.map((q, index) => {
@@ -204,7 +205,7 @@ function QuestionResults({ question: q, result }: { question: PollQuestion; resu
       <h4 className="mb-2 font-medium">{q.text}</h4>
       {q.type === "short" ? (
         result.texts.length === 0 ? (
-          <p className="text-muted">Belum ada jawaban.</p>
+          <p className="text-muted">{t("Belum ada jawaban.")}</p>
         ) : (
           <ul className="flex flex-col gap-1">
             {result.texts.map((text, i) => (
@@ -224,7 +225,7 @@ function QuestionResults({ question: q, result }: { question: PollQuestion; resu
                 <div className="flex justify-between gap-3">
                   <span className="flex items-center gap-1.5">
                     {option}
-                    {q.correct.includes(i) && <Check aria-label="Jawaban benar" className="size-4 text-brand" />}
+                    {q.correct.includes(i) && <Check aria-label={t("Jawaban benar")} className="size-4 text-brand" />}
                   </span>
                   <span className="shrink-0 text-muted tabular-nums">
                     {count} ({percent}%)

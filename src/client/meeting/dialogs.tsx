@@ -5,6 +5,7 @@ import type { REPORT_REASONS } from "@/contracts";
 import { formatCode, invitationText, inviteLink } from "@/client/format";
 import { formatKey, securityCode } from "@/client/gateways/e2ee";
 import { CopyButton } from "@/client/home/invite-dialog";
+import { msg, t, translate } from "@/client/i18n";
 import { SettingsDialog } from "@/client/settings/settings-dialog";
 import { Button, Field, Input, Modal, Select, Toggle } from "@/client/ui";
 import { BreakoutDialog } from "./breakout";
@@ -17,10 +18,10 @@ import { ShareDialog } from "./share-dialog";
 
 const REASONS: Record<(typeof REPORT_REASONS)[number], string> = {
   spam: "Spam",
-  harassment: "Pelecehan atau ujaran kebencian",
-  inappropriate: "Konten tidak pantas",
-  impersonation: "Menyamar sebagai orang lain",
-  other: "Lainnya",
+  harassment: msg("Pelecehan atau ujaran kebencian"),
+  inappropriate: msg("Konten tidak pantas"),
+  impersonation: msg("Menyamar sebagai orang lain"),
+  other: msg("Lainnya||alasan"),
 };
 
 export function RoomDialogs() {
@@ -59,34 +60,33 @@ export function RoomDialogs() {
     case "suspend":
       return (
         <Confirm
-          title="Suspend aktivitas peserta?"
+          title={t("Suspend aktivitas peserta?")}
           action="Suspend"
           onClose={close}
           onConfirm={() => controller.send({ name: "suspend_activities" })}
         >
-          Semua mikrofon, video, dan share screen peserta dimatikan, chat dan reaksi dinonaktifkan, dan
-          rapat dikunci. Anda bisa mengizinkannya lagi satu per satu lewat Host Tools.
+          {t("Semua mikrofon, video, dan share screen peserta dimatikan, chat dan reaksi dinonaktifkan, dan rapat dikunci. Anda bisa mengizinkannya lagi satu per satu lewat Host Tools.")}
         </Confirm>
       );
     case "remove":
       return target ? (
         <Confirm
-          title={`Keluarkan ${target.name}?`}
-          action="Keluarkan"
+          title={t("Keluarkan {name}?", { name: target.name })}
+          action={t("Keluarkan")}
           onClose={close}
           onConfirm={() => controller.send({ name: "remove", participantId: target.id })}
         >
-          Ia tidak bisa masuk lagi ke rapat ini.
+          {t("Ia tidak bisa masuk lagi ke rapat ini.")}
         </Confirm>
       ) : null;
     case "rename":
       return target ? (
         <TextDialog
-          title="Ganti nama"
-          label="Nama baru"
+          title={t("Ganti nama")}
+          label={t("Nama baru")}
           initial={target.name}
           maxLength={64}
-          action="Simpan"
+          action={t("Simpan")}
           onClose={close}
           onSubmit={(newName) =>
             controller.send({ name: "rename", participantId: target.id, newName })
@@ -97,7 +97,7 @@ export function RoomDialogs() {
       return (
         <TextDialog
           title="Claim host"
-          label="Host key (6 digit)"
+          label={t("Host key (6 digit)")}
           maxLength={6}
           action="Claim"
           onClose={close}
@@ -107,10 +107,10 @@ export function RoomDialogs() {
     case "message-waiting":
       return (
         <TextDialog
-          title="Pesan ke waiting room"
-          label="Pesan"
+          title={t("Pesan ke waiting room")}
+          label={t("Pesan")}
           maxLength={1000}
-          action="Kirim"
+          action={t("Kirim")}
           onClose={close}
           onSubmit={(text) => controller.send({ name: "message_waiting", text })}
         />
@@ -139,7 +139,7 @@ function Confirm({
       footer={
         <>
           <Button variant="quiet" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </Button>
           <Button variant="danger" onClick={() => (onClose(), void onConfirm())}>
             {action}
@@ -215,14 +215,14 @@ function InfoDialog({ onClose }: { onClose(): void }) {
   const security = useSecurityCode(e2ee ? e2eeKey : "");
   const rows = [
     ["Meeting ID", formatCode(code)],
-    ["Passcode", passcode || "Tidak ada"],
-    ["Host", hostName ?? "Belum ada"],
+    ["Passcode", passcode || t("Tidak ada")],
+    ["Host", hostName ?? t("Belum ada")],
     ...(hostKey ? [["Host key", hostKey]] : []),
-    ["Enkripsi", e2ee ? "Ujung ke ujung untuk video, suara, dan share screen" : "Antara perangkat dan server"],
+    [t("Enkripsi"), e2ee ? t("Ujung ke ujung untuk video, suara, dan share screen") : t("Antara perangkat dan server")],
     ...(e2ee
       ? [
-          ["Kunci enkripsi", formatKey(e2eeKey)],
-          ["Kode keamanan", security],
+          [t("Kunci enkripsi"), formatKey(e2eeKey)],
+          [t("Kode keamanan"), security],
         ]
       : []),
   ];
@@ -238,15 +238,14 @@ function InfoDialog({ onClose }: { onClose(): void }) {
       </dl>
       {e2ee && (
         <p className="mb-5 text-sm text-muted">
-          Bacakan kode keamanan kepada peserta lain. Bila angkanya sama, kunci Anda sama. Chat, reaksi, dan
-          whiteboard tetap melewati server.
+          {t("Bacakan kode keamanan kepada peserta lain. Bila angkanya sama, kunci Anda sama. Chat, reaksi, dan whiteboard tetap melewati server.")}
         </p>
       )}
       <div className="flex flex-wrap gap-2">
-        <CopyButton text={inviteLink(code, passcode, e2ee ? e2eeKey : "")} label="Salin link" />
+        <CopyButton text={inviteLink(code, passcode, e2ee ? e2eeKey : "")} label={t("Salin link")} />
         <CopyButton
           text={invitationText({ topic, code, passcode, e2ee, e2eeKey: e2ee ? e2eeKey : undefined })}
-          label="Salin undangan"
+          label={t("Salin undangan")}
         />
       </div>
     </Modal>
@@ -261,17 +260,17 @@ function AssignHostDialog({ onClose }: { onClose(): void }) {
   const [chosen, setChosen] = useState(others.find((p) => p.role === "cohost")?.id ?? others[0]?.id);
   return (
     <Modal
-      title="Pilih host baru"
+      title={t("Pilih host baru")}
       size="sm"
       onClose={onClose}
       footer={
         <Button variant="danger" onClick={() => controller.leave(chosen)}>
-          Serahkan dan keluar
+          {t("Serahkan dan keluar")}
         </Button>
       }
     >
       <fieldset className="flex flex-col gap-1">
-        <legend className="mb-3 text-sm text-muted">Rapat tetap berjalan setelah Anda keluar.</legend>
+        <legend className="mb-3 text-sm text-muted">{t("Rapat tetap berjalan setelah Anda keluar.")}</legend>
         {others.map((p) => (
           <label key={p.id} className="flex cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-paper">
             <input
@@ -295,13 +294,13 @@ function MuteAllDialog({ onClose }: { onClose(): void }) {
   const [allowUnmute, setAllowUnmute] = useState(settings.allowUnmute);
   return (
     <Modal
-      title="Mute semua peserta?"
+      title={t("Mute semua peserta?")}
       size="sm"
       onClose={onClose}
       footer={
         <>
           <Button variant="quiet" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </Button>
           <Button onClick={() => (onClose(), void controller.send({ name: "mute_all", allowUnmute }))}>
             Mute all
@@ -309,8 +308,8 @@ function MuteAllDialog({ onClose }: { onClose(): void }) {
         </>
       }
     >
-      <p className="mb-4 text-sm text-muted">Peserta saat ini dan yang baru masuk akan di-mute.</p>
-      <Toggle label="Izinkan peserta unmute sendiri" checked={allowUnmute} onChange={setAllowUnmute} />
+      <p className="mb-4 text-sm text-muted">{t("Peserta saat ini dan yang baru masuk akan di-mute.")}</p>
+      <Toggle label={t("Izinkan peserta unmute sendiri")} checked={allowUnmute} onChange={setAllowUnmute} />
     </Modal>
   );
 }
@@ -323,34 +322,34 @@ function ReportDialog({ target, onClose }: { target?: { id: string; name: string
   async function submit(event: FormEvent) {
     event.preventDefault();
     if (await controller.send({ name: "report", participantId: target?.id, reason, detail })) {
-      controller.toast("Laporan terkirim");
+      controller.toast(t("Laporan terkirim"));
       onClose();
     }
   }
   return (
     <Modal
-      title={target ? `Laporkan ${target.name}` : "Laporkan masalah"}
+      title={target ? t("Laporkan {name}", { name: target.name }) : t("Laporkan masalah")}
       size="sm"
       onClose={onClose}
       footer={
         <Button type="submit" form={formId}>
-          Kirim laporan
+          {t("Kirim laporan")}
         </Button>
       }
     >
       <form id={formId} onSubmit={submit} className="flex flex-col gap-4">
-        <Field label="Alasan">
+        <Field label={t("Alasan")}>
           {(id) => (
             <Select id={id} value={reason} onChange={(e) => setReason(e.target.value as keyof typeof REASONS)}>
               {Object.entries(REASONS).map(([value, label]) => (
                 <option key={value} value={value}>
-                  {label}
+                  {translate(label)}
                 </option>
               ))}
             </Select>
           )}
         </Field>
-        <Field label="Keterangan (opsional)">
+        <Field label={t("Keterangan (opsional)")}>
           {(id) => (
             <textarea
               id={id}

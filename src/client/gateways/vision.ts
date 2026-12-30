@@ -1,8 +1,8 @@
 import { VISION_VERSION } from "@/contracts";
 
 /** Disajikan server sendiri, jadi efek dan avatar tidak bergantung pada CDN luar. */
-export const VISION_WASM = `/vision/${VISION_VERSION}`;
-export const SEGMENTER_MODEL = "/models/selfie_segmenter.tflite";
+const VISION_WASM = `/vision/${VISION_VERSION}`;
+const SEGMENTER_MODEL = "/models/selfie_segmenter.tflite";
 const FACE_MODEL = "/models/face_landmarker.task";
 
 async function load() {
@@ -19,6 +19,18 @@ export async function createPersonSegmenter() {
       delegate: "GPU",
     },
     runningMode: "IMAGE",
+    outputConfidenceMasks: true,
+    outputCategoryMask: false,
+  });
+}
+
+/** Sama, untuk video sendiri. Topengnya digambar di kanvas WebGL yang juga menyusun hasilnya. */
+export async function createVideoSegmenter(canvas: HTMLCanvasElement | OffscreenCanvas) {
+  const { vision, files } = await load();
+  return vision.ImageSegmenter.createFromOptions(files, {
+    baseOptions: { modelAssetPath: SEGMENTER_MODEL, delegate: "GPU" },
+    canvas,
+    runningMode: "VIDEO",
     outputConfidenceMasks: true,
     outputCategoryMask: false,
   });

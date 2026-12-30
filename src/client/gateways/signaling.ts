@@ -1,5 +1,6 @@
 import { SOCKET_PATH } from "@/contracts";
 import type { ClientMessage, JoinPayload, ServerMessage, SessionCommand } from "@/contracts";
+import { t, translate } from "@/client/i18n";
 import { ApiError } from "./meetings-api";
 
 type Pending = { resolve: () => void; reject: (error: Error) => void };
@@ -69,7 +70,7 @@ export class Signaling {
       };
       socket.onmessage = (event) => this.receive(JSON.parse(event.data as string) as ServerMessage);
       socket.onclose = () => {
-        const error = new ApiError("network", "Koneksi ke server terputus.");
+        const error = new ApiError("network", t("Koneksi ke server terputus."));
         for (const { reject: fail } of this.pending.values()) fail(error);
         this.pending.clear();
         reject(error);
@@ -95,13 +96,13 @@ export class Signaling {
         }
       }
     }
-    if (!this.closed) this.handlers.onLost("Koneksi terputus dan tidak bisa disambung kembali.");
+    if (!this.closed) this.handlers.onLost(t("Koneksi terputus dan tidak bisa disambung kembali."));
   }
 
   private request(message: Outgoing): Promise<void> {
     const socket = this.socket;
     if (socket?.readyState !== WebSocket.OPEN) {
-      return Promise.reject(new ApiError("network", "Sedang menyambung ulang. Coba sebentar lagi."));
+      return Promise.reject(new ApiError("network", t("Sedang menyambung ulang. Coba sebentar lagi.")));
     }
     const id = this.nextId++;
     return new Promise((resolve, reject) => {
@@ -120,6 +121,6 @@ export class Signaling {
     const pending = this.pending.get(message.id);
     this.pending.delete(message.id);
     if (message.ok) pending?.resolve();
-    else pending?.reject(new ApiError(message.code, message.message));
+    else pending?.reject(new ApiError(message.code, translate(message.message)));
   }
 }

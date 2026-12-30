@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 const production = process.env.NODE_ENV === "production";
 
 function required(name: string, developmentDefault: string): string {
@@ -7,9 +9,28 @@ function required(name: string, developmentDefault: string): string {
   return developmentDefault;
 }
 
+/** Nama variabelnya sama dengan ERP MMI. Keduanya kosong = gambar disimpan di disk server. */
+function googleDrive() {
+  const rootFolder = process.env.GOOGLE_DRIVE_ROOT_FOLDER?.trim();
+  const keyFile = process.env.GOOGLE_DRIVE_KEY_FILE?.trim();
+  if (!rootFolder && !keyFile) return null;
+  if (!rootFolder || !keyFile) {
+    throw new Error("GOOGLE_DRIVE_ROOT_FOLDER dan GOOGLE_DRIVE_KEY_FILE harus diisi berdua.");
+  }
+  const { client_email, private_key, token_uri } = JSON.parse(readFileSync(keyFile, "utf8"));
+  if (!client_email || !private_key || !token_uri) {
+    throw new Error("GOOGLE_DRIVE_KEY_FILE bukan file kunci service account.");
+  }
+  return {
+    key: { client_email, private_key, token_uri },
+    rootFolder,
+    folder: process.env.GOOGLE_DRIVE_FOLDER?.trim() || "asway-meeting-backgrounds",
+  };
+}
+
 const port = Number(process.env.PORT ?? 3000);
 
-// Nilai bawaan sama dengan livekit.dev.yaml, jadi `npm run dev` jalan tanpa file .env.
+// Nilai bawaan sama dengan livekit.dev.yaml, jadi `pnpm run dev` jalan tanpa file .env.
 export function loadConfig() {
   return {
     port,
@@ -28,6 +49,7 @@ export function loadConfig() {
             outputDirectory: process.env.EGRESS_OUTPUT_DIR ?? "/out",
           }
         : null,
+    googleDrive: googleDrive(),
     limits: {
       maxParticipants: Number(process.env.MEETING_MAX_PARTICIPANTS ?? 100),
       maxMinutes: Number(process.env.MEETING_MAX_MINUTES ?? 0),

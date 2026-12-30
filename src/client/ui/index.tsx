@@ -13,6 +13,8 @@ import {
   useState,
 } from "react";
 import { createPortal } from "react-dom";
+import { t } from "@/client/i18n";
+import { initials, nameColor } from "@/client/photo";
 
 const GAP = 8;
 
@@ -142,7 +144,7 @@ export function Modal({
         <h2 className="text-lg font-semibold">{title}</h2>
         <button
           type="button"
-          aria-label="Tutup"
+          aria-label={t("Tutup")}
           onClick={onClose}
           className="-mr-2 rounded-lg p-2 text-muted hover:bg-paper"
         >
@@ -254,22 +256,22 @@ export function MenuDivider() {
   return <hr className="my-1.5 border-edge" />;
 }
 
-const AVATAR_COLORS = ["#0b7d6e", "#8a5a14", "#7a3f8f", "#2f5fa8", "#a13d52", "#4d7324"];
-
-export function Avatar({ name, className }: { name: string; className?: string }) {
-  const hash = [...name].reduce((sum, char) => sum + char.codePointAt(0)!, 0);
-  const initials = name
-    .split(" ")
-    .slice(0, 2)
-    .map((word) => [...word][0]?.toUpperCase())
-    .join("");
+/** Foto profil bila ada; selain itu inisial nama. */
+export function Avatar({ name, photo, className }: { name: string; photo?: string | null; className?: string }) {
+  const [broken, setBroken] = useState<string | null>(null);
   return (
     <span
       aria-hidden
-      style={{ backgroundColor: AVATAR_COLORS[hash % AVATAR_COLORS.length] }}
-      className={cx("grid shrink-0 place-items-center rounded-full font-medium text-white", className)}
+      data-testid="avatar"
+      style={{ backgroundColor: nameColor(name) }}
+      className={cx("relative grid shrink-0 place-items-center overflow-hidden rounded-full font-medium text-white", className)}
     >
-      {initials}
+      {photo && photo !== broken ? (
+        // eslint-disable-next-line @next/next/no-img-element -- sudah kecil dan hanya ada selama rapat
+        <img src={photo} alt="" className="absolute inset-0 size-full object-cover" onError={() => setBroken(photo)} />
+      ) : (
+        initials(name)
+      )}
     </span>
   );
 }

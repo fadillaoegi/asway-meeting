@@ -1,5 +1,6 @@
 import type { Schedule } from "@/contracts";
 import { formatKey, isKey, normalizeKey } from "@/client/gateways/e2ee";
+import { currentLocale, msg, t, translate } from "@/client/i18n";
 
 export function formatCode(code: string): string {
   return code.length === 10
@@ -25,11 +26,11 @@ export function formatDuration(ms: number): string {
 }
 
 export function formatTime(epoch: number): string {
-  return new Date(epoch).toLocaleTimeString("id-ID", { hour: "2-digit", minute: "2-digit" });
+  return new Date(epoch).toLocaleTimeString(currentLocale(), { hour: "2-digit", minute: "2-digit" });
 }
 
 export function formatDateTime(epoch: number): string {
-  return new Date(epoch).toLocaleString("id-ID", {
+  return new Date(epoch).toLocaleString(currentLocale(), {
     weekday: "long",
     day: "numeric",
     month: "long",
@@ -47,10 +48,10 @@ export function formatSize(bytes: number): string {
 }
 
 export const RECURRENCE_LABEL: Record<Schedule["recurrence"], string> = {
-  none: "Tidak berulang",
-  daily: "Setiap hari",
-  weekly: "Setiap minggu",
-  monthly: "Setiap bulan",
+  none: msg("Tidak berulang"),
+  daily: msg("Setiap hari"),
+  weekly: msg("Setiap minggu"),
+  monthly: msg("Setiap bulan"),
 };
 
 interface Invitable {
@@ -67,21 +68,21 @@ export function invitationText(meeting: Invitable): string {
   const { schedule, nextStartsAt } = meeting;
   const when = schedule && formatDateTime(nextStartsAt ?? schedule.startsAt);
   return [
-    "Anda diundang ke rapat Asway Meeting.",
+    t("Anda diundang ke rapat Asway Meeting."),
     "",
-    `Topik: ${meeting.topic}`,
-    when && `Waktu: ${when}`,
-    schedule && schedule.recurrence !== "none" && `Berulang: ${RECURRENCE_LABEL[schedule.recurrence]}`,
+    t("Topik: {topic}", { topic: meeting.topic }),
+    when && t("Waktu: {when}", { when }),
+    schedule && schedule.recurrence !== "none" && t("Berulang: {recurrence}", { recurrence: translate(RECURRENCE_LABEL[schedule.recurrence]) }),
     "",
-    "Gabung lewat link:",
+    t("Gabung lewat link:"),
     inviteLink(meeting.code, meeting.passcode, meeting.e2eeKey),
     "",
     `Meeting ID: ${formatCode(meeting.code)}`,
     meeting.passcode && `Passcode: ${meeting.passcode}`,
-    meeting.e2eeKey && `Kunci enkripsi: ${formatKey(meeting.e2eeKey)}`,
+    meeting.e2eeKey && t("Kunci enkripsi: {key}", { key: formatKey(meeting.e2eeKey) }),
     meeting.e2ee &&
       !meeting.e2eeKey &&
-      "Rapat ini terenkripsi ujung ke ujung. Minta kunci enkripsinya langsung kepada host.",
+      t("Rapat ini terenkripsi ujung ke ujung. Minta kunci enkripsinya langsung kepada host."),
   ]
     .filter((line) => typeof line === "string")
     .join("\n");
@@ -141,7 +142,7 @@ export function downloadCalendarFile(meeting: Invitable & { schedule: Schedule }
   const lines = [
     "BEGIN:VCALENDAR",
     "VERSION:2.0",
-    "PRODID:-//Asway Meeting//ID",
+    "PRODID:-//Asway Meeting//EN",
     "BEGIN:VEVENT",
     `UID:${meeting.code}@asway-meeting`,
     `DTSTAMP:${stamp(Date.now())}`,

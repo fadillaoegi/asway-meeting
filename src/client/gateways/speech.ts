@@ -1,4 +1,5 @@
 import type { Caption } from "@/contracts";
+import { msg, t, translate } from "@/client/i18n";
 
 // Web Speech API belum ada di definisi tipe DOM bawaan TypeScript.
 interface RecognitionResult {
@@ -30,10 +31,10 @@ const INTERIM_MS = 400;
 const RESTART_MS = 300;
 
 const FATAL: Record<string, string> = {
-  "not-allowed": "Browser menolak pengenalan suara, jadi ucapan Anda tidak masuk caption.",
-  "service-not-allowed": "Pengenalan suara tidak diizinkan di browser ini.",
-  "language-not-supported": "Bahasa caption ini tidak didukung browser Anda.",
-  network: "Layanan pengenalan suara tidak bisa dihubungi. Ucapan Anda tidak masuk caption.",
+  "not-allowed": msg("Browser menolak pengenalan suara, jadi ucapan Anda tidak masuk caption."),
+  "service-not-allowed": msg("Pengenalan suara tidak diizinkan di browser ini."),
+  "language-not-supported": msg("Bahasa caption ini tidak didukung browser Anda."),
+  network: msg("Layanan pengenalan suara tidak bisa dihubungi. Ucapan Anda tidak masuk caption."),
 };
 
 /** Mengubah ucapan sendiri menjadi teks; setiap peserta hanya mentranskrip mikrofonnya. */
@@ -57,7 +58,7 @@ export class SpeechCaptions {
     this.language = language;
     const Constructor = constructorOf();
     if (!Constructor) {
-      return this.fail("Browser ini belum mendukung transkrip. Caption orang lain tetap tampil.");
+      return this.fail(t("Browser ini belum mendukung transkrip. Caption orang lain tetap tampil."));
     }
     this.listen(new Constructor());
   }
@@ -71,7 +72,7 @@ export class SpeechCaptions {
   private fail(reason: string) {
     this.failed = true;
     this.stop();
-    this.handlers.onUnavailable(reason);
+    this.handlers.onUnavailable(translate(reason));
   }
 
   private listen(recognition: Recognition) {

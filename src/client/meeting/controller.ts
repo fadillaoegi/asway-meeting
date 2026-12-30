@@ -15,6 +15,7 @@ import { SpeechCaptions } from "@/client/gateways/speech";
 import { CaptionTranslator } from "@/client/gateways/translator";
 import { baseLanguage } from "@/client/languages";
 import { downloadBlob, fileStamp } from "@/client/format";
+import { t, translate } from "@/client/i18n";
 import { usePreferences } from "@/client/preferences";
 import { chime } from "./chime";
 import { voiceVolume } from "./listening";
@@ -30,12 +31,12 @@ const MAX_CAPTIONS = 5000;
 export function errorText(error: unknown): string {
   if (error instanceof DOMException) {
     if (error.name === "NotAllowedError") {
-      return "Akses ditolak browser. Izinkan kamera/mikrofon di pengaturan situs.";
+      return t("Akses ditolak browser. Izinkan kamera/mikrofon di pengaturan situs.");
     }
-    if (error.name === "NotFoundError") return "Perangkat tidak ditemukan.";
-    if (error.name === "NotReadableError") return "Perangkat sedang dipakai aplikasi lain.";
+    if (error.name === "NotFoundError") return t("Perangkat tidak ditemukan.");
+    if (error.name === "NotReadableError") return t("Perangkat sedang dipakai aplikasi lain.");
   }
-  return error instanceof Error ? error.message : "Terjadi kesalahan.";
+  return error instanceof Error ? error.message : t("Terjadi kesalahan.");
 }
 
 /** Menyatukan sinyal server, media, dan keadaan layar untuk satu rapat. */
@@ -93,12 +94,19 @@ export class MeetingController {
       this.store.setState({ phase: "prejoin" });
       throw error;
     }
+    void this.signaling.command(this.photoCommand()).catch(() => undefined);
     this.stopWatchingPreferences ??= usePreferences.subscribe((next, previous) => {
+      if (next.photo !== previous.photo) void this.send(this.photoCommand());
       if (this.media.connected) {
         this.media.applyPreferences(next, previous).catch((e) => this.toast(errorText(e), "error"));
       }
       this.syncCaptions();
     });
+  }
+
+  /** Server mengingatnya selama rapat, jadi tidak perlu diulang saat koneksi tersambung lagi. */
+  private photoCommand(): SessionCommand {
+    return { name: "set_photo", jpeg: usePreferences.getState().photo || null };
   }
 
   leave(newHostId?: string) {
@@ -152,7 +160,7 @@ export class MeetingController {
 
   async setMic(on: boolean) {
     if (on && !this.store.getState().view?.can.unmute) {
-      this.toast("Host tidak mengizinkan Anda unmute.", "error");
+      this.toast(t("Host tidak mengizinkan Anda unmute."), "error");
       return;
     }
     if (this.wanted) this.wanted.mic = on;
@@ -166,8 +174,8 @@ export class MeetingController {
       const self = view?.participants.find((p) => p.id === view.selfId);
       this.toast(
         self?.videoBlocked
-          ? "Anda tidak bisa menyalakan video karena host mematikannya."
-          : "Host tidak mengizinkan peserta menyalakan video.",
+          ? t("Anda tidak bisa menyalakan video karena host mematikannya.")
+          : t("Host tidak mengizinkan peserta menyalakan video."),
         "error",
       );
       return;
@@ -262,7 +270,7 @@ export class MeetingController {
   async startRecording() {
     if (this.recorder) return;
     if (!this.store.getState().view?.can.record) {
-      if (await this.send({ name: "record_request" })) this.toast("Permintaan merekam dikirim ke host");
+      if (await this.send({ name: "record_request" })) this.toast(t("Permintaan merekam dikirim ke host"));
       return;
     }
     const recorder = new MeetingRecorder(this.store, this.media);
@@ -301,11 +309,11 @@ export class MeetingController {
     const { view } = this.store.getState();
     const blob = await recorder.stop();
     window.removeEventListener("beforeunload", this.warnUnsaved);
-    if (blob.size === 0) return this.toast("Rekaman kosong, tidak ada yang disimpan", "error");
-    const topic = (view?.topic ?? "Rapat").replace(/[\\/:*?"<>|]/g, "-");
+    if (blob.size === 0) return this.toast(t("Rekaman kosong, tidak ada yang disimpan"), "error");
+    const topic = (view?.topic ?? t("Rapat")).replace(/[\\/:*?"<>|]/g, "-");
     const extension = blob.type.includes("mp4") ? "mp4" : "webm";
     downloadBlob(`${topic} ${fileStamp(recorder.startedAt)}.${extension}`, blob);
-    this.toast("Rekaman disimpan ke folder unduhan");
+    this.toast(t("Rekaman disimpan ke folder unduhan"));
   }
 
   private readonly warnUnsaved = (event: BeforeUnloadEvent) => event.preventDefault();
@@ -475,7 +483,7 @@ export class MeetingController {
     const { view: joined, e2eeKey } = this.store.getState();
     if (joined?.e2ee && !e2eeKey) {
       // Lebih baik gagal daripada diam-diam mengirim media tanpa enkripsi.
-      return this.finish({ error: "Rapat ini terenkripsi ujung ke ujung dan butuh kunci enkripsi." });
+      return this.finish({ error: t("Rapat ini terenkripsi ujung ke ujung dan butuh kunci enkripsi.") });
     }
     try {
       await this.media.connect(credentials, joined?.e2ee ? e2eeKey : null);
@@ -484,7 +492,7 @@ export class MeetingController {
       this.finish({
         error: joined?.e2ee
           ? errorText(error)
-          : "Tidak bisa tersambung ke media server. Pastikan LiveKit berjalan.",
+          : t("Tidak bisa tersambung ke media server. Pastikan LiveKit berjalan."),
       });
       return;
     }
@@ -537,12 +545,12 @@ export class MeetingController {
     if (view.interpretation.active && !previous?.interpretation.active && view.status === "joined") {
       this.toast(
         view.interpretation.mine
-          ? "Anda menjadi penerjemah. Pilih bahasa yang Anda ucapkan di menu Interpretation."
-          : "Interpretasi bahasa tersedia. Pilih bahasa di menu Interpretation.",
+          ? t("Anda menjadi penerjemah. Pilih bahasa yang Anda ucapkan di menu Interpretation.")
+          : t("Interpretasi bahasa tersedia. Pilih bahasa di menu Interpretation."),
       );
     }
     if (view.settings.captions && !previous?.settings.captions && view.status === "joined") {
-      this.toast("Live caption aktif. Suara Anda diproses layanan pengenal suara browser saat mic menyala.");
+      this.toast(t("Live caption aktif. Suara Anda diproses layanan pengenal suara browser saat mic menyala."));
     }
     const sameRoom = previous?.breakout.current?.id === view.breakout.current?.id;
     if (previous?.status === "joined" && view.status === "joined" && sameRoom) {
@@ -568,21 +576,22 @@ export class MeetingController {
   private announce(previous: SessionView, view: SessionView) {
     const before = new Map(previous.participants.map((p) => [p.id, p]));
     const isHost = this.self()?.role !== "participant";
-    const place = ["open", "closing"].includes(view.breakout.status) ? "ruangan ini" : "rapat";
+    const inRooms = ["open", "closing"].includes(view.breakout.status);
     for (const p of view.participants) {
       const old = before.get(p.id);
       before.delete(p.id);
       if (p.id === view.selfId) continue;
       if (!old) {
-        this.toast(`${p.name} masuk ke ${place}`);
+        this.toast(inRooms ? t("{name} masuk ke ruangan ini", { name: p.name }) : t("{name} masuk ke rapat", { name: p.name }));
         chime("join");
       } else if (p.handRaisedAt && !old.handRaisedAt && isHost) {
-        this.toast(`${p.name} mengangkat tangan`);
+        this.toast(t("{name} mengangkat tangan", { name: p.name }));
         chime("hand");
       }
     }
     for (const gone of before.values()) {
-      this.toast(`${gone.name} keluar dari ${place}`);
+      const { name } = gone;
+      this.toast(inRooms ? t("{name} keluar dari ruangan ini", { name }) : t("{name} keluar dari rapat", { name }));
       chime("leave");
     }
   }
@@ -592,18 +601,18 @@ export class MeetingController {
       case "muted_by_host":
         if (this.wanted) this.wanted.mic = false;
         void this.media.setMic(false).catch(() => undefined);
-        return this.toast("Host me-mute Anda");
+        return this.toast(t("Host me-mute Anda"));
       case "video_stopped_by_host":
         if (this.wanted) this.wanted.cam = false;
         void this.media.setCam(false).catch(() => undefined);
-        return this.toast("Host mematikan video Anda");
+        return this.toast(t("Host mematikan video Anda"));
       case "ask_unmute":
         return this.store.setState({ prompt: "unmute" });
       case "ask_start_video":
         return this.store.setState({ prompt: "video" });
       case "share_stopped":
         void this.media.stopShare();
-        return this.toast(`Share screen Anda dihentikan oleh ${notice.byName}`);
+        return this.toast(t("Share screen Anda dihentikan oleh {name}", { name: notice.byName }));
       case "moved_to_waiting":
         this.credentials = null;
         void this.saveRecording();
@@ -613,20 +622,20 @@ export class MeetingController {
       case "role_changed":
         return this.toast(
           {
-            host: "Anda sekarang menjadi host",
-            cohost: "Anda sekarang menjadi co-host",
-            participant: "Anda sekarang menjadi peserta",
+            host: t("Anda sekarang menjadi host"),
+            cohost: t("Anda sekarang menjadi co-host"),
+            participant: t("Anda sekarang menjadi peserta"),
           }[notice.role],
         );
       case "waiting_joined":
         chime("knock");
-        return this.toast(`${notice.name} ada di waiting room`);
+        return this.toast(t("{name} ada di waiting room", { name: notice.name }));
       case "waiting_message":
         this.store.setState((s) => ({ waitingMessages: [...s.waitingMessages, notice.text] }));
         return;
       case "breakout_broadcast":
         chime("message");
-        return this.toast(`${notice.fromName} ke semua room: ${notice.text}`);
+        return this.toast(t("{name} ke semua room: {text}", { name: notice.fromName, text: notice.text }));
       case "breakout_help": {
         const { name, roomId, roomName } = notice;
         chime("knock");
@@ -643,12 +652,12 @@ export class MeetingController {
         }));
       }
       case "record_denied":
-        this.toast("Host mencabut izin merekam");
+        this.toast(t("Host mencabut izin merekam"));
         void this.saveRecording();
         return;
       case "broadcast_failed": {
-        const name = notice.what === "recording" ? "Rekaman cloud" : "Live streaming";
-        return this.toast(`${name} berhenti. ${notice.detail}`, "error");
+        const name = notice.what === "recording" ? t("Rekaman cloud||satuan") : "Live streaming";
+        return this.toast(t("{name} berhenti. {detail}", { name, detail: translate(notice.detail) }), "error");
       }
     }
   }

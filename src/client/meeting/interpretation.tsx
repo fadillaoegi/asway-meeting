@@ -3,6 +3,7 @@
 import { Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { Interpreter } from "@/contracts";
+import { t, translate } from "@/client/i18n";
 import { LANGUAGES, languageLabel } from "@/client/languages";
 import { Button, MenuDivider, MenuItem, MenuLabel, Modal, Select } from "@/client/ui";
 import { useController, useMeeting, useView } from "./context";
@@ -16,7 +17,7 @@ export function InterpretationMenu() {
     <>
       {interpretation.mine && (
         <>
-          <MenuLabel>Saya menerjemahkan ke</MenuLabel>
+          <MenuLabel>{t("Saya menerjemahkan ke")}</MenuLabel>
           {interpretation.mine.map((language) => (
             <MenuItem
               key={language}
@@ -29,9 +30,9 @@ export function InterpretationMenu() {
           <MenuDivider />
         </>
       )}
-      <MenuLabel>Dengarkan dalam</MenuLabel>
+      <MenuLabel>{t("Dengarkan dalam")}</MenuLabel>
       <MenuItem checked={listenTo === null} onClick={() => controller.listen({ listenTo: null })}>
-        Suara asli
+        {t("Suara asli")}
       </MenuItem>
       {interpretation.languages.map((language) => (
         <MenuItem
@@ -44,7 +45,7 @@ export function InterpretationMenu() {
       ))}
       {listenTo && (
         <MenuItem checked={muteOriginal} onClick={() => controller.listen({ muteOriginal: !muteOriginal })}>
-          Matikan suara asli
+          {t("Matikan suara asli")}
         </MenuItem>
       )}
     </>
@@ -65,7 +66,7 @@ export function InterpretationDialog({ onClose }: { onClose(): void }) {
   };
   const language = (index: number, side: 0 | 1) => (
     <Select
-      aria-label={`Bahasa ${side + 1} penerjemah ${index + 1}`}
+      aria-label={t("Bahasa {side} penerjemah {number}", { side: side + 1, number: index + 1 })}
       value={rows[index].languages[side]}
       onChange={(e) =>
         change(index, { languages: rows[index].languages.with(side, e.target.value) as [string, string] })
@@ -73,41 +74,41 @@ export function InterpretationDialog({ onClose }: { onClose(): void }) {
     >
       {LANGUAGES.map(([value, label]) => (
         <option key={value} value={value}>
-          {label}
+          {translate(label)}
         </option>
       ))}
     </Select>
   );
   return (
     <Modal
-      title="Interpretasi bahasa"
+      title={t("Interpretasi bahasa")}
       size="lg"
       onClose={onClose}
       footer={
         interpretation.active ? (
           <>
             <Button variant="danger" className="mr-auto" onClick={() => void submit(false)}>
-              Akhiri interpretasi
+              {t("Akhiri interpretasi")}
             </Button>
             <Button disabled={rows.length === 0} onClick={() => void submit(true)}>
-              Simpan perubahan
+              {t("Simpan perubahan")}
             </Button>
           </>
         ) : (
           <Button disabled={rows.length === 0} onClick={() => void submit(true)}>
-            Mulai interpretasi
+            {t("Mulai interpretasi")}
           </Button>
         )
       }
     >
       <p className="mb-4 text-sm text-muted">
-        Penerjemah hanya terdengar oleh orang yang memilih bahasanya. Suara asli mengecil di belakangnya.
+        {t("Penerjemah hanya terdengar oleh orang yang memilih bahasanya. Suara asli mengecil di belakangnya.")}
       </p>
       <ul className="flex flex-col gap-3">
         {rows.map((row, index) => (
           <li key={index} className="grid grid-cols-[1fr_1fr_1fr_auto] items-center gap-2 max-sm:grid-cols-2">
             <Select
-              aria-label={`Penerjemah ${index + 1}`}
+              aria-label={t("Penerjemah {number}||urutan", { number: index + 1 })}
               value={row.participantId}
               onChange={(e) => change(index, { participantId: e.target.value })}
             >
@@ -123,7 +124,7 @@ export function InterpretationDialog({ onClose }: { onClose(): void }) {
             {language(index, 1)}
             <button
               type="button"
-              aria-label={`Hapus penerjemah ${index + 1}`}
+              aria-label={t("Hapus penerjemah {number}", { number: index + 1 })}
               className="rounded-lg p-2 text-muted hover:bg-paper"
               onClick={() => setRows(rows.filter((_, i) => i !== index))}
             >
@@ -138,7 +139,7 @@ export function InterpretationDialog({ onClose }: { onClose(): void }) {
         disabled={free.length === 0}
         onClick={() => setRows([...rows, { participantId: next.id, languages: ["id-ID", "en-US"] }])}
       >
-        <Plus className="size-4" /> Tambah penerjemah
+        <Plus className="size-4" /> {t("Tambah penerjemah")}
       </Button>
     </Modal>
   );

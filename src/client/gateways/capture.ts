@@ -1,4 +1,5 @@
 import type { ShareKind } from "@/contracts";
+import { t } from "@/client/i18n";
 import type { Preferences } from "@/client/preferences";
 
 export function audioConstraints(p: Preferences) {
@@ -61,7 +62,7 @@ export async function captureAudioOnly(): Promise<CapturedShare> {
   const stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
   if (stream.getAudioTracks().length === 0) {
     for (const track of stream.getTracks()) track.stop();
-    throw new Error('Tidak ada audio. Pilih tab lalu aktifkan "Bagikan juga audio tab".');
+    throw new Error(t('Tidak ada audio. Pilih tab lalu aktifkan "Bagikan juga audio tab".'));
   }
   const video = stream.getVideoTracks()[0];
   const share = captured("audio", stream, { onRelease: () => video.stop() });
@@ -79,7 +80,7 @@ export async function captureVideoFile(file: File): Promise<CapturedShare> {
   const player = document.createElement("video") as HTMLVideoElement & {
     captureStream?: () => MediaStream;
   };
-  if (!player.captureStream) throw new Error("Browser ini belum mendukung berbagi file video.");
+  if (!player.captureStream) throw new Error(t("Browser ini belum mendukung berbagi file video."));
   const url = URL.createObjectURL(file);
   player.src = url;
   player.playsInline = true;
@@ -87,7 +88,7 @@ export async function captureVideoFile(file: File): Promise<CapturedShare> {
     await player.play();
   } catch {
     URL.revokeObjectURL(url);
-    throw new Error("File video ini tidak bisa diputar oleh browser.");
+    throw new Error(t("File video ini tidak bisa diputar oleh browser."));
   }
   return captured("video", player.captureStream(), {
     player,

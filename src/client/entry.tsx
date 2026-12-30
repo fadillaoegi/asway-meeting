@@ -1,6 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
+import { t, useLanguage } from "@/client/i18n";
 
 // Seluruh aplikasi bergantung pada kamera, WebSocket, dan penyimpanan browser, jadi tanpa SSR.
 export const HomeEntry = dynamic(() => import("./home/home"), {
@@ -21,5 +22,7 @@ export const SharedRecordingEntry = dynamic(() => import("./home/shared-recordin
 });
 
 function Splash({ className }: { className: string }) {
-  return <div className={`grid min-h-dvh place-items-center text-sm ${className}`}>Memuat…</div>;
+  // Server tidak tahu bahasa pengguna, jadi teksnya baru muncul di browser.
+  const language = useLanguage();
+  return <div className={`grid min-h-dvh place-items-center text-sm ${className}`}>{language && t("Memuat…")}</div>;
 }

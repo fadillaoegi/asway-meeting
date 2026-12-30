@@ -6,14 +6,15 @@ import { rememberMeeting } from "@/client/gateways/identity";
 import { ensureKey } from "@/client/gateways/e2ee";
 import { meetingsApi } from "@/client/gateways/meetings-api";
 import { RECURRENCE_LABEL } from "@/client/format";
+import { msg, t, translate } from "@/client/i18n";
 import { Button, Field, Input, Modal, Select, Toggle } from "@/client/ui";
 
 const DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240];
 const EARLY_JOIN = [
-  { value: "any", label: "Kapan saja" },
-  { value: "5", label: "5 menit sebelumnya" },
-  { value: "10", label: "10 menit sebelumnya" },
-  { value: "15", label: "15 menit sebelumnya" },
+  { value: "any", label: msg("Kapan saja") },
+  { value: "5", label: msg("5 menit sebelumnya") },
+  { value: "10", label: msg("10 menit sebelumnya") },
+  { value: "15", label: msg("15 menit sebelumnya") },
 ];
 
 const pad = (n: number) => String(n).padStart(2, "0");
@@ -102,21 +103,21 @@ export function ScheduleDialog({
 
   return (
     <Modal
-      title={meeting ? "Ubah rapat" : "Jadwalkan rapat"}
+      title={meeting ? t("Ubah rapat") : t("Jadwalkan rapat")}
       onClose={onClose}
       footer={
         <>
           <Button variant="quiet" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </Button>
           <Button type="submit" form={formId} disabled={saving}>
-            {saving ? "Menyimpan…" : "Simpan"}
+            {saving ? t("Menyimpan…") : t("Simpan")}
           </Button>
         </>
       }
     >
       <form id={formId} onSubmit={save} className="flex flex-col gap-5">
-        <Field label="Topik">
+        <Field label={t("Topik")}>
           {(id) => (
             <Input id={id} required maxLength={200} value={topic} onChange={(e) => setTopic(e.target.value)} />
           )}
@@ -124,28 +125,28 @@ export function ScheduleDialog({
 
         {scheduled && (
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Tanggal">
+            <Field label={t("Tanggal")}>
               {(id) => (
                 <Input id={id} type="date" required value={date} onChange={(e) => setDate(e.target.value)} />
               )}
             </Field>
-            <Field label="Jam mulai">
+            <Field label={t("Jam mulai")}>
               {(id) => (
                 <Input id={id} type="time" required value={time} onChange={(e) => setTime(e.target.value)} />
               )}
             </Field>
-            <Field label="Durasi">
+            <Field label={t("Durasi")}>
               {(id) => (
                 <Select id={id} value={duration} onChange={(e) => setDuration(Number(e.target.value))}>
                   {DURATIONS.map((minutes) => (
                     <option key={minutes} value={minutes}>
-                      {minutes < 60 ? `${minutes} menit` : `${minutes / 60} jam`.replace(".", ",")}
+                      {minutes < 60 ? t("{count} menit", { count: minutes }) : t("{count} jam", { count: minutes / 60 })}
                     </option>
                   ))}
                 </Select>
               )}
             </Field>
-            <Field label="Pengulangan">
+            <Field label={t("Pengulangan")}>
               {(id) => (
                 <Select
                   id={id}
@@ -154,7 +155,7 @@ export function ScheduleDialog({
                 >
                   {Object.entries(RECURRENCE_LABEL).map(([value, label]) => (
                     <option key={value} value={value}>
-                      {label}
+                      {translate(label)}
                     </option>
                   ))}
                 </Select>
@@ -164,10 +165,10 @@ export function ScheduleDialog({
         )}
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-medium">Keamanan</legend>
+          <legend className="mb-2 text-sm font-medium">{t("Keamanan")}</legend>
           <Toggle
             label="Passcode"
-            hint="Peserta yang memakai link undangan tidak perlu mengetiknya."
+            hint={t("Peserta yang memakai link undangan tidak perlu mengetiknya.")}
             checked={usePasscode}
             onChange={setUsePasscode}
           />
@@ -177,8 +178,8 @@ export function ScheduleDialog({
               className="ml-7 max-w-52 font-mono"
               maxLength={10}
               pattern="[\w@*\-]+"
-              title="Huruf, angka, atau @ * _ -"
-              placeholder={meeting ? "" : "Dibuat otomatis"}
+              title={t("Huruf, angka, atau @ * _ -")}
+              placeholder={meeting ? "" : t("Dibuat otomatis")}
               required={Boolean(meeting)}
               value={passcode}
               onChange={(e) => setPasscode(e.target.value)}
@@ -186,44 +187,44 @@ export function ScheduleDialog({
           )}
           <Toggle
             label="Waiting room"
-            hint="Peserta menunggu sampai Anda mengizinkan masuk."
+            hint={t("Peserta menunggu sampai Anda mengizinkan masuk.")}
             checked={options.waitingRoom}
             onChange={(waitingRoom) => change({ waitingRoom })}
           />
           <Toggle
-            label="Enkripsi ujung ke ujung"
-            hint="Server tidak bisa membuka video dan suara. Chat tetap melewati server, dan live caption tidak tersedia."
+            label={t("Enkripsi ujung ke ujung")}
+            hint={t("Server tidak bisa membuka video dan suara. Chat tetap melewati server, dan live caption tidak tersedia.")}
             checked={options.e2ee}
             onChange={(e2ee) => change({ e2ee })}
           />
         </fieldset>
 
         <fieldset className="flex flex-col gap-3">
-          <legend className="mb-2 text-sm font-medium">Saat masuk</legend>
+          <legend className="mb-2 text-sm font-medium">{t("Saat masuk")}</legend>
           <Toggle
-            label="Nyalakan video host"
+            label={t("Nyalakan video host")}
             checked={options.hostVideo}
             onChange={(hostVideo) => change({ hostVideo })}
           />
           <Toggle
-            label="Nyalakan video peserta"
+            label={t("Nyalakan video peserta")}
             checked={options.participantVideo}
             onChange={(participantVideo) => change({ participantVideo })}
           />
           <Toggle
-            label="Mute peserta saat masuk"
+            label={t("Mute peserta saat masuk")}
             checked={options.muteOnEntry}
             onChange={(muteOnEntry) => change({ muteOnEntry })}
           />
           <Toggle
-            label="Izinkan masuk sebelum host"
-            hint={options.waitingRoom ? "Dengan waiting room aktif, mereka tetap menunggu diizinkan." : undefined}
+            label={t("Izinkan masuk sebelum host")}
+            hint={options.waitingRoom ? t("Dengan waiting room aktif, mereka tetap menunggu diizinkan.") : undefined}
             checked={options.joinBeforeHost}
             onChange={(joinBeforeHost) => change({ joinBeforeHost })}
           />
           {options.joinBeforeHost && scheduled && (
             <Select
-              aria-label="Seberapa awal"
+              aria-label={t("Seberapa awal")}
               className="ml-7 max-w-60"
               value={options.joinBeforeHostMinutes ?? "any"}
               onChange={(e) =>
@@ -234,7 +235,7 @@ export function ScheduleDialog({
             >
               {EARLY_JOIN.map(({ value, label }) => (
                 <option key={value} value={value}>
-                  {label}
+                  {translate(label)}
                 </option>
               ))}
             </Select>

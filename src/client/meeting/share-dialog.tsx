@@ -13,6 +13,7 @@ import {
   supportsRegionShare,
 } from "@/client/gateways/capture";
 import { useDevices } from "@/client/hooks";
+import { t } from "@/client/i18n";
 import { usePreferences } from "@/client/preferences";
 import { Button, Modal, Toggle } from "@/client/ui";
 import { useController, useMe, useView } from "./context";
@@ -72,22 +73,22 @@ export function ShareDialog({ onClose }: { onClose(): void }) {
     <Modal title="Share screen" onClose={onClose}>
       {replaces && (
         <p className="mb-4 rounded-lg bg-[#fff4d6] px-3 py-2 text-sm">
-          Ini akan menghentikan share {other.name}.
+          {t("Ini akan menghentikan share {name}.", { name: other.name })}
         </p>
       )}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-        <Source icon={<AppWindow />} label="Layar, window, atau tab" onClick={() => void begin(captureScreen({ sound, optimizeForVideo }))} />
+        <Source icon={<AppWindow />} label={t("Layar, window, atau tab")} onClick={() => void begin(captureScreen({ sound, optimizeForVideo }))} />
         {supportsRegionShare() && (
-          <Source icon={<Crop />} label="Sebagian layar" onClick={() => void beginRegion()} />
+          <Source icon={<Crop />} label={t("Sebagian layar")} onClick={() => void beginRegion()} />
         )}
         <Source
           icon={<Presentation />}
           label="Whiteboard"
           onClick={() => (onClose(), void controller.startWhiteboard())}
         />
-        <Source icon={<Volume2 />} label="Suara komputer saja" onClick={() => void begin(captureAudioOnly())} />
+        <Source icon={<Volume2 />} label={t("Suara komputer saja")} onClick={() => void begin(captureAudioOnly())} />
         <label className="cursor-pointer rounded-xl focus-within:outline-2 focus-within:outline-brand">
-          <SourceFace icon={<FileVideo />} label="File video" />
+          <SourceFace icon={<FileVideo />} label={t("File video")} />
           <input
             type="file"
             accept="video/*"
@@ -102,27 +103,27 @@ export function ShareDialog({ onClose }: { onClose(): void }) {
           <Source
             key={device.deviceId}
             icon={<Camera />}
-            label={device.label || `Kamera ${index + 2}`}
+            label={device.label || t("Kamera {number}", { number: index + 2 })}
             onClick={() => void begin(captureCamera(device.deviceId))}
           />
         ))}
       </div>
       <div className="mt-5 flex flex-col gap-3">
         <Toggle
-          label="Sertakan suara"
-          hint="Dukungan suara tergantung browser; paling andal saat share tab di Chrome."
+          label={t("Sertakan suara")}
+          hint={t("Dukungan suara tergantung browser; paling andal saat share tab di Chrome.")}
           checked={sound}
           onChange={setSound}
         />
         {canShareToRooms && (
           <Toggle
-            label="Share ke semua breakout room"
-            hint="Tidak berlaku untuk whiteboard. Anotasi hanya terlihat di ruangan ini."
+            label={t("Share ke semua breakout room")}
+            hint={t("Tidak berlaku untuk whiteboard. Anotasi hanya terlihat di ruangan ini.")}
             checked={toRooms}
             onChange={setToRooms}
           />
         )}
-        <Toggle label="Optimalkan untuk video" checked={optimizeForVideo} onChange={setOptimize} />
+        <Toggle label={t("Optimalkan untuk video")} checked={optimizeForVideo} onChange={setOptimize} />
       </div>
       {error && (
         <p role="alert" className="mt-4 text-sm text-danger">
@@ -176,21 +177,21 @@ function RegionPicker({
 
   return (
     <Modal
-      title="Pilih bagian layar"
+      title={t("Pilih bagian layar")}
       size="lg"
       onClose={onCancel}
       footer={
         <>
           <Button variant="quiet" onClick={onCancel}>
-            Batal
+            {t("Batal")}
           </Button>
           <Button disabled={!usable} onClick={() => onPick(region)}>
-            Share bagian ini
+            {t("Share bagian ini")}
           </Button>
         </>
       }
     >
-      <p className="mb-3 text-sm text-muted">Seret di atas gambar untuk menandai area. Hanya area itu yang dikirim.</p>
+      <p className="mb-3 text-sm text-muted">{t("Seret di atas gambar untuk menandai area. Hanya area itu yang dikirim.")}</p>
       <div
         className="relative cursor-crosshair touch-none overflow-hidden rounded-lg bg-black"
         onPointerDown={(event) => {

@@ -15,6 +15,7 @@ function toParticipantView({ session }: LiveSession, p: Participant): Participan
     mic: p.mic,
     cam: p.cam,
     avatar: p.avatar,
+    photo: session.photoOf(p)?.id ?? null,
     videoBlocked: p.videoBlocked,
     canMultiPin: p.canMultiPin || isPrivileged(p),
     handRaisedAt: p.handRaisedAt,
@@ -43,6 +44,7 @@ export function createObserver(id: string): Participant {
     mic: false,
     cam: false,
     avatar: false,
+    photo: null,
     micGranted: false,
     camGranted: false,
     videoBlocked: false,
@@ -147,7 +149,7 @@ export function sessionView(
     settings: session.settings,
     participants: inside ? participants : [],
     hostName: inside ? (session.host()?.name ?? null) : null,
-    waiting: privileged ? session.waiting().map(({ id, name }) => ({ id, name })) : [],
+    waiting: privileged ? session.waiting().map((p) => ({ id: p.id, name: p.name, photo: session.photoOf(p)?.id ?? null })) : [],
     spotlight: inside
       ? session.spotlight.filter((id) => participants.some((p) => p.id === id))
       : [],

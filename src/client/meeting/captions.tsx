@@ -3,6 +3,7 @@
 import { downloadText, fileStamp, formatTime } from "@/client/format";
 import { supportsTranslation } from "@/client/gateways/translator";
 import { useNow } from "@/client/hooks";
+import { t } from "@/client/i18n";
 import { LANGUAGES } from "@/client/languages";
 import { usePreferences } from "@/client/preferences";
 import { Button, MenuDivider, MenuItem, Modal } from "@/client/ui";
@@ -46,7 +47,7 @@ function LanguageChoice({
   options: [value: string, label: string][];
   onChange(value: string): void;
 }) {
-  const current = options.find(([option]) => option === value)?.[1] ?? "Butuh Chrome di komputer";
+  const current = options.find(([option]) => option === value)?.[1] ?? t("Butuh Chrome di komputer");
   return (
     <details>
       <summary className="rounded-lg px-3 py-2 hover:bg-white/10">
@@ -75,16 +76,16 @@ export function CaptionsMenu({ close }: { close(): void }) {
             void controller.send({ name: "update_settings", changes: { captions: !settings.captions } })
           }
         >
-          Aktifkan live caption untuk semua
+          {t("Aktifkan live caption untuk semua")}
         </MenuItem>
       ) : (
-        !settings.captions && <p className="px-3 py-2 text-fog">Host belum mengaktifkan live caption.</p>
+        !settings.captions && <p className="px-3 py-2 text-fog">{t("Host belum mengaktifkan live caption.")}</p>
       )}
       <MenuItem checked={showCaptions} onClick={() => set({ showCaptions: !showCaptions })}>
-        Tampilkan caption di layar saya
+        {t("Tampilkan caption di layar saya")}
       </MenuItem>
       <MenuItem checked={transcribeMe} onClick={() => set({ transcribeMe: !transcribeMe })}>
-        Ubah ucapan saya menjadi teks
+        {t("Ubah ucapan saya menjadi teks")}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -92,17 +93,17 @@ export function CaptionsMenu({ close }: { close(): void }) {
           controller.store.setState({ dialog: { kind: "transcript" } });
         }}
       >
-        Lihat transkrip
+        {t("Lihat transkrip")}
       </MenuItem>
       <MenuDivider />
       <LanguageChoice
-        label="Terjemahkan caption ke"
+        label={t("Terjemahkan caption ke")}
         value={captionTranslation}
-        options={supportsTranslation() ? [["", "Tidak diterjemahkan"], ...LANGUAGES] : []}
+        options={supportsTranslation() ? [["", t("Tidak diterjemahkan")], ...LANGUAGES] : []}
         onChange={(language) => controller.translateCaptions(language)}
       />
       <LanguageChoice
-        label="Bahasa yang saya ucapkan"
+        label={t("Bahasa yang saya ucapkan")}
         value={captionLanguage}
         options={LANGUAGES}
         onChange={(language) => set({ captionLanguage: language })}
@@ -122,22 +123,22 @@ export function TranscriptDialog({ onClose }: { onClose(): void }) {
   const captions = useMeeting((s) => s.captions);
   return (
     <Modal
-      title="Transkrip"
+      title={t("Transkrip")}
       size="lg"
       onClose={onClose}
       footer={
         <Button
           disabled={captions.length === 0}
           onClick={() =>
-            downloadText(`Transkrip ${topic} ${fileStamp(Date.now())}.txt`, "text/plain", asText(captions))
+            downloadText(`${t("Transkrip {topic} {date}", { topic, date: fileStamp(Date.now()) })}.txt`, "text/plain", asText(captions))
           }
         >
-          Simpan transkrip
+          {t("Simpan transkrip")}
         </Button>
       }
     >
       {captions.length === 0 ? (
-        <p className="text-sm text-muted">Ucapan akan tercatat di sini selama live caption aktif.</p>
+        <p className="text-sm text-muted">{t("Ucapan akan tercatat di sini selama live caption aktif.")}</p>
       ) : (
         <ul className="flex flex-col gap-2 text-sm">
           {captions.map((c) => (

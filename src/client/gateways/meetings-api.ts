@@ -10,6 +10,7 @@ import type {
   UpdateMeetingPayload,
   UploadedFile,
 } from "@/contracts";
+import { t, translate } from "@/client/i18n";
 import { ownedMeetings, ownerTokenFor, tabId } from "./identity";
 
 export class ApiError extends Error {
@@ -21,16 +22,16 @@ export class ApiError extends Error {
   }
 }
 
-async function call<T>(path: string, init?: RequestInit): Promise<T> {
+export async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
     response = await fetch(path, init);
   } catch {
-    throw new ApiError("network", "Tidak bisa menghubungi server. Periksa koneksi Anda.");
+    throw new ApiError("network", t("Tidak bisa menghubungi server. Periksa koneksi Anda."));
   }
   const data = await response.json().catch(() => null);
   if (!response.ok) {
-    throw new ApiError(data?.code ?? "internal", data?.message ?? "Terjadi kesalahan di server.");
+    throw new ApiError(data?.code ?? "internal", translate(data?.message ?? "Terjadi kesalahan di server."));
   }
   return data as T;
 }

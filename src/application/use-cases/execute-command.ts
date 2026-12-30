@@ -62,6 +62,8 @@ export class ExecuteCommandUseCase {
         return;
       case "report_media":
         return session.reportMedia(actor, command.mic, command.cam, command.avatar);
+      case "set_photo":
+        return session.setPhoto(actor, command.jpeg ? { id: this.ids.uuid(), jpeg: command.jpeg } : null);
       case "leave":
         return session.leave(actor, now, command.newHostId);
       case "end":

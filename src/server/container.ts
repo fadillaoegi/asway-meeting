@@ -2,6 +2,7 @@ import type { ParticipantChannel } from "../application/ports";
 import { Broadcasts } from "../application/broadcasts";
 import { SessionRunner } from "../application/session-runner";
 import { AttendanceUseCase } from "../application/use-cases/attendance";
+import { BackgroundsUseCase } from "../application/use-cases/backgrounds";
 import { ExecuteCommandUseCase } from "../application/use-cases/execute-command";
 import { FilesUseCase } from "../application/use-cases/files";
 import { MeetingsUseCase } from "../application/use-cases/meetings";
@@ -13,6 +14,8 @@ import {
   JsonMeetingRepository,
   JsonReportRepository,
 } from "../infrastructure/file-repositories";
+import { DiskBackgrounds, JsonBackgroundRepository } from "../infrastructure/background-storage";
+import { GoogleDrive } from "../infrastructure/google-drive";
 import { InMemorySessionStore } from "../infrastructure/in-memory-session-store";
 import { LiveKitEgressExporter } from "../infrastructure/livekit-egress-exporter";
 import { LiveKitMediaGateway } from "../infrastructure/livekit-media-gateway";
@@ -77,6 +80,15 @@ export function createContainer(config: Config, channel: ParticipantChannel) {
     recordings: recordingLibrary,
     broadcasts,
     files: new FilesUseCase(files, sessions),
+    backgrounds: new BackgroundsUseCase(
+      new JsonBackgroundRepository(config.dataDirectory),
+      new DiskBackgrounds(config.dataDirectory),
+      config.googleDrive && new GoogleDrive(config.googleDrive),
+      systemIds,
+      systemClock,
+      systemScheduler,
+      consoleLogger,
+    ),
     attendance: new AttendanceUseCase(
       meetings,
       sessions,

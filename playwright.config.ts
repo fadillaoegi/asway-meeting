@@ -1,5 +1,8 @@
 import { defineConfig } from "@playwright/test";
 
+// BASE_URL menguji server lain, misalnya hasil build di port berbeda.
+const baseURL = process.env.BASE_URL ?? "http://localhost:3000";
+
 export default defineConfig({
   testDir: "tests/e2e",
   timeout: 45_000,
@@ -7,10 +10,12 @@ export default defineConfig({
   workers: 3,
   fullyParallel: true,
   use: {
-    baseURL: "http://localhost:3000",
+    baseURL,
     // Tombol yang tidak ada harus gagal cepat, bukan menunggu sampai seluruh tes habis waktunya.
     actionTimeout: 15_000,
     channel: "chrome",
+    // Tes memakai teks Indonesia; bahasa Inggris diuji di language.spec.ts.
+    locale: "id-ID",
     viewport: { width: 1280, height: 800 },
     permissions: ["camera", "microphone", "clipboard-read", "clipboard-write"],
     trace: "retain-on-failure",
@@ -23,9 +28,11 @@ export default defineConfig({
     },
   },
   webServer: {
-    command: "npm run dev",
-    url: "http://localhost:3000",
+    command: "pnpm run dev",
+    url: baseURL,
     reuseExistingServer: true,
     timeout: 60_000,
+    // Server yang dinyalakan tes tidak menyentuh Google Drive walau .env.local mengaturnya.
+    env: { GOOGLE_DRIVE_ROOT_FOLDER: "", GOOGLE_DRIVE_KEY_FILE: "" },
   },
 });

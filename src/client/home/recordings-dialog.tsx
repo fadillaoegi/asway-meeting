@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { OwnedMeetingView, RecordingView } from "@/contracts";
 import { meetingsApi } from "@/client/gateways/meetings-api";
 import { formatDateTime } from "@/client/format";
+import { t } from "@/client/i18n";
 import { Button, Modal } from "@/client/ui";
 import { RecordingParts } from "./recording-parts";
 
@@ -51,16 +52,16 @@ export function RecordingsDialog({ meeting, onClose }: { meeting: OwnedMeetingVi
   }
 
   return (
-    <Modal title={`Rekaman cloud ${meeting.topic}`} size="lg" onClose={onClose}>
+    <Modal title={t("Rekaman cloud {topic}", { topic: meeting.topic })} size="lg" onClose={onClose}>
       {error && (
         <p role="alert" className="mb-4 text-sm text-danger">
           {error}
         </p>
       )}
-      {!error && !recordings && <p className="text-sm text-muted">Memuat…</p>}
+      {!error && !recordings && <p className="text-sm text-muted">{t("Memuat…")}</p>}
       {recordings?.length === 0 && (
         <p className="text-sm text-muted">
-          Belum ada rekaman. Di dalam rapat, host bisa memilih Record lalu “Rekam ke cloud”.
+          {t("Belum ada rekaman. Di dalam rapat, host bisa memilih Record lalu “Rekam ke cloud”.")}
         </p>
       )}
       <ul className="flex flex-col gap-8">
@@ -75,17 +76,17 @@ export function RecordingsDialog({ meeting, onClose }: { meeting: OwnedMeetingVi
                   void act(() => meetingsApi.shareRecording(meeting.code, recording.id, !recording.shareKey))
                 }
               >
-                {recording.shareKey ? "Berhenti membagikan" : "Bagikan"}
+                {recording.shareKey ? t("Berhenti membagikan") : t("Bagikan")}
               </Button>
               <Button
                 variant="ghost"
                 className="h-9 text-danger"
                 onClick={() => {
-                  if (!window.confirm("Hapus rekaman ini? File videonya tidak bisa dikembalikan.")) return;
+                  if (!window.confirm(t("Hapus rekaman ini? File videonya tidak bisa dikembalikan."))) return;
                   void act(() => meetingsApi.deleteRecording(meeting.code, recording.id));
                 }}
               >
-                Hapus
+                {t("Hapus")}
               </Button>
             </div>
             {recording.shareKey && (
@@ -94,12 +95,12 @@ export function RecordingsDialog({ meeting, onClose }: { meeting: OwnedMeetingVi
                   {shareLink(recording.shareKey)}
                 </span>
                 <Button variant="quiet" className="h-8" onClick={() => void copy(recording.shareKey!)}>
-                  {copied === recording.shareKey ? "Tersalin" : "Salin link"}
+                  {copied === recording.shareKey ? t("Tersalin") : t("Salin link")}
                 </Button>
               </div>
             )}
             {recording.shareKey && (
-              <p className="text-xs text-muted">Siapa pun yang punya link ini bisa menonton dan mengunduhnya.</p>
+              <p className="text-xs text-muted">{t("Siapa pun yang punya link ini bisa menonton dan mengunduhnya.")}</p>
             )}
             <RecordingParts recordingKey={recording.key} parts={recording.parts} />
           </li>

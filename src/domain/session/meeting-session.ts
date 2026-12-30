@@ -111,6 +111,7 @@ export class MeetingSession {
       allowRename: true,
       allowReactions: true,
       allowAnnotate: true,
+      allowPhotos: true,
       captions: false,
       chat: "direct",
       shareWho: "all",
@@ -237,6 +238,7 @@ export class MeetingSession {
       mic: false,
       cam: false,
       avatar: false,
+      photo: null,
       micGranted: false,
       camGranted: false,
       videoBlocked: false,
@@ -810,6 +812,15 @@ export class MeetingSession {
     this.require(targetId).name = cleanName(name);
   }
 
+  /** Berlaku juga di waiting room, supaya host bisa mengenali siapa yang menunggu. */
+  setPhoto(id: string, photo: Participant["photo"]) {
+    this.require(id).photo = photo;
+  }
+
+  photoOf(p: Participant): Participant["photo"] {
+    return this.settings.allowPhotos ? p.photo : null;
+  }
+
   private setRole(p: Participant, role: Role) {
     if (p.role === role) return;
     p.role = role;
@@ -852,6 +863,7 @@ export class MeetingSession {
       allowRename: false,
       allowReactions: false,
       allowAnnotate: false,
+      allowPhotos: false,
       chat: "none",
       shareWho: "hosts",
     } satisfies Partial<SessionSettings>);

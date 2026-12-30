@@ -104,6 +104,41 @@ export interface FileStorage {
   read(id: string): Promise<{ file: UploadedFile; bytes: Uint8Array } | null>;
 }
 
+export type BackgroundType = "image/jpeg" | "video/mp4" | "video/quicktime" | "video/webm";
+
+/** Gambar atau video latar unggahan. Tanpa `driveId`, filenya masih di disk server. */
+export interface StoredBackground {
+  id: string;
+  type: BackgroundType;
+  createdAt: number;
+  driveId: string | null;
+  /** Sudah dihapus pemiliknya, tinggal dibereskan di tempat penyimpanannya. */
+  deleted: boolean;
+}
+
+export interface BackgroundRepository {
+  find(id: string): Promise<StoredBackground | null>;
+  list(): Promise<StoredBackground[]>;
+  add(background: StoredBackground): Promise<void>;
+  update(id: string, changes: Partial<Omit<StoredBackground, "id">>): Promise<void>;
+  remove(id: string): Promise<void>;
+}
+
+/** File sementara di disk server. */
+export interface LocalFiles {
+  write(id: string, bytes: Uint8Array): Promise<void>;
+  read(id: string): Promise<Uint8Array | null>;
+  remove(id: string): Promise<void>;
+}
+
+/** Penyimpanan jauh, misalnya Google Drive. */
+export interface RemoteDrive {
+  upload(file: { name: string; type: string; bytes: Uint8Array }): Promise<string>;
+  /** null = filenya tidak ada lagi. */
+  download(fileId: string): Promise<Uint8Array | null>;
+  remove(fileId: string): Promise<void>;
+}
+
 export interface Report {
   meetingCode: string;
   reporterName: string;

@@ -5,6 +5,7 @@ import { useState } from "react";
 import type { OwnedMeetingView } from "@/contracts";
 import { keyFor } from "@/client/gateways/e2ee";
 import { downloadCalendarFile, googleCalendarLink, invitationText } from "@/client/format";
+import { t } from "@/client/i18n";
 import { Button, Modal } from "@/client/ui";
 
 export function CopyButton({ text, label }: { text: string; label: string }) {
@@ -19,7 +20,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       }}
     >
       {copied ? <Check className="size-4" /> : <Copy className="size-4" />}
-      {copied ? "Tersalin" : label}
+      {copied ? t("Tersalin") : label}
     </Button>
   );
 }
@@ -29,12 +30,12 @@ export function InviteDialog({ meeting: owned, onClose }: { meeting: OwnedMeetin
   const meeting = { ...owned, e2ee, e2eeKey: e2ee ? keyFor(owned.code) : undefined };
   const { schedule } = meeting;
   return (
-    <Modal title="Undangan rapat" onClose={onClose}>
+    <Modal title={t("Undangan rapat")} onClose={onClose}>
       <pre className="rounded-xl bg-paper p-4 font-sans text-sm break-words whitespace-pre-wrap">
         {invitationText(meeting)}
       </pre>
       <div className="mt-4 flex flex-wrap gap-2">
-        <CopyButton text={invitationText(meeting)} label="Salin undangan" />
+        <CopyButton text={invitationText(meeting)} label={t("Salin undangan")} />
         {schedule && (
           <>
             <a
@@ -46,14 +47,14 @@ export function InviteDialog({ meeting: owned, onClose }: { meeting: OwnedMeetin
               <CalendarPlus className="size-4" /> Google Calendar
             </a>
             <Button variant="quiet" onClick={() => downloadCalendarFile({ ...meeting, schedule })}>
-              <Download className="size-4" /> File .ics
+              <Download className="size-4" /> {t("File .ics")}
             </Button>
           </>
         )}
       </div>
       <p className="mt-5 text-sm text-muted">
-        Host key: <span className="font-mono text-ink">{meeting.hostKey}</span>. Berikan hanya kepada
-        alternative host, supaya ia bisa memulai rapat lewat “Claim Host” saat Anda tidak ada.
+        Host key: <span className="font-mono text-ink">{meeting.hostKey}</span>.{" "}
+        {t("Berikan hanya kepada alternative host, supaya ia bisa memulai rapat lewat “Claim Host” saat Anda tidak ada.")}
       </p>
     </Modal>
   );

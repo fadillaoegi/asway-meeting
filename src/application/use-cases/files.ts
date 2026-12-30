@@ -2,7 +2,7 @@ import { MAX_FILE_BYTES, type UploadedFile } from "../../contracts";
 import { DomainError } from "../../domain/shared/domain-error";
 import type { FileStorage, SessionStore } from "../ports";
 
-/** Lampiran chat. */
+/** Lampiran chat dan foto profil. */
 export class FilesUseCase {
   constructor(
     private readonly files: FileStorage,
@@ -20,6 +20,14 @@ export class FilesUseCase {
       throw new DomainError("invalid", `Ukuran file maksimal ${MAX_FILE_BYTES / 1024 / 1024} MB.`);
     }
     return this.files.save(file);
+  }
+
+  /** Foto profil dalam base64, selama pemiliknya masih di rapat dan host mengizinkan foto. */
+  photo(code: string, id: string): string {
+    const session = this.sessions.get(code)?.session;
+    const photo = session?.all().map((p) => session.photoOf(p)).find((found) => found?.id === id);
+    if (!photo) throw new DomainError("not_found", "Foto tidak ditemukan.");
+    return photo.jpeg;
   }
 
   async download(id: string) {

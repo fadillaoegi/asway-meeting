@@ -3,7 +3,9 @@
 import { Circle, Hand, Mic, MicOff, MonitorUp, MoreHorizontal, Search, Video, VideoOff, X } from "lucide-react";
 import { useState } from "react";
 import type { ParticipantView } from "@/contracts";
+import { t, translate } from "@/client/i18n";
 import { languageLabel } from "@/client/languages";
+import { participantPhoto } from "@/client/photo";
 import { Avatar, MenuItem, Popover } from "@/client/ui";
 import { useController, useMe, useMeeting, useView } from "./context";
 import { ParticipantMenu } from "./participant-menu";
@@ -19,7 +21,7 @@ function rank(p: ParticipantView, selfId: string) {
 export function ParticipantsPanel() {
   const controller = useController();
   const me = useMe();
-  const { participants, waiting, settings, selfId } = useView();
+  const { code, participants, waiting, settings, selfId } = useView();
   const [query, setQuery] = useState("");
 
   const listed = participants
@@ -39,7 +41,7 @@ export function ParticipantsPanel() {
         <h2 className="font-medium">Participants ({participants.length})</h2>
         <button
           type="button"
-          aria-label="Tutup participants"
+          aria-label={t("Tutup participants")}
           onClick={controller.toggleParticipants}
           className="rounded-lg p-1.5 text-fog hover:bg-white/10 hover:text-white"
         >
@@ -50,10 +52,10 @@ export function ParticipantsPanel() {
       <label className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-edge bg-tile px-2.5 text-fog">
         <Search className="size-4" />
         <input
-          aria-label="Cari peserta"
+          aria-label={t("Cari peserta")}
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="Cari peserta"
+          placeholder={t("Cari peserta")}
           className="h-8 w-full bg-transparent text-sm text-white outline-none placeholder:text-fog"
         />
       </label>
@@ -69,7 +71,7 @@ export function ParticipantsPanel() {
                   className={SMALL}
                   onClick={() => controller.store.setState({ dialog: { kind: "message-waiting" } })}
                 >
-                  Pesan
+                  {t("Pesan")}
                 </button>
                 <button
                   type="button"
@@ -83,14 +85,14 @@ export function ParticipantsPanel() {
             <ul>
               {waiting.map((p) => (
                 <li key={p.id} className="flex items-center gap-2 rounded-lg px-2 py-1.5">
-                  <Avatar name={p.name} className="size-8 text-xs" />
+                  <Avatar name={p.name} photo={participantPhoto(code, p.photo)} className="size-8 text-xs" />
                   <span className="min-w-0 flex-1 truncate text-sm">{p.name}</span>
                   <button
                     type="button"
                     className={SMALL}
                     onClick={() => void controller.send({ name: "remove", participantId: p.id })}
                   >
-                    Tolak
+                    {t("Tolak")}
                   </button>
                   <button
                     type="button"
@@ -102,7 +104,7 @@ export function ParticipantsPanel() {
                 </li>
               ))}
             </ul>
-            <h3 className="px-2 pt-3 pb-1 text-xs text-fog">Di dalam rapat</h3>
+            <h3 className="px-2 pt-3 pb-1 text-xs text-fog">{t("Di dalam rapat")}</h3>
           </div>
         )}
         <ul>
@@ -114,7 +116,7 @@ export function ParticipantsPanel() {
 
       <footer className="flex shrink-0 gap-2 border-t border-edge p-3 text-sm">
         <button type="button" className="flex-1 rounded-lg bg-raised py-2 hover:bg-edge" onClick={openInfo}>
-          Undang
+          {t("Undang")}
         </button>
         {me.isPrivileged && (
           <>
@@ -128,7 +130,7 @@ export function ParticipantsPanel() {
             <Popover
               align="end"
               trigger={(props) => (
-                <button type="button" {...props} aria-label="Opsi peserta" className="rounded-lg bg-raised px-3 hover:bg-edge">
+                <button type="button" {...props} aria-label={t("Opsi peserta")} className="rounded-lg bg-raised px-3 hover:bg-edge">
                   <MoreHorizontal className="size-4" />
                 </button>
               )}
@@ -136,10 +138,10 @@ export function ParticipantsPanel() {
               {(close) => (
                 <>
                   <MenuItem onClick={() => (close(), void controller.send({ name: "ask_unmute_all" }))}>
-                    Minta semua unmute
+                    {t("Minta semua unmute")}
                   </MenuItem>
                   <MenuItem onClick={() => (close(), void controller.send({ name: "lower_all_hands" }))}>
-                    Turunkan semua tangan
+                    {t("Turunkan semua tangan")}
                   </MenuItem>
                   <MenuItem
                     checked={settings.muteOnEntry}
@@ -150,7 +152,7 @@ export function ParticipantsPanel() {
                       })
                     }
                   >
-                    Mute peserta saat masuk
+                    {t("Mute peserta saat masuk")}
                   </MenuItem>
                 </>
               )}
@@ -163,17 +165,18 @@ export function ParticipantsPanel() {
 }
 
 function Row({ participant: p }: { participant: ParticipantView }) {
+  const { code } = useView();
   const me = useMe();
   const speaking = useMeeting((s) => s.speaking.includes(p.id));
   const tags = [
     p.role === "host" && "Host",
     p.role === "cohost" && "Co-host",
-    p.channel && `Penerjemah ${languageLabel(p.channel)}`,
-    p.id === me.id && "saya",
+    p.channel && t("Penerjemah {language}", { language: languageLabel(p.channel) }),
+    p.id === me.id && t("saya"),
   ].filter(Boolean);
   return (
     <li data-testid="participant-row" className="group flex items-center gap-2 rounded-lg px-2 py-1.5 hover:bg-white/5">
-      <Avatar name={p.name} className="size-8 text-xs" />
+      <Avatar name={p.name} photo={participantPhoto(code, p.photo)} className="size-8 text-xs" />
       <span className="min-w-0 flex-1 truncate text-sm">
         {p.name}
         {tags.length > 0 && <span className="text-fog"> ({tags.join(", ")})</span>}
@@ -184,26 +187,26 @@ function Row({ participant: p }: { participant: ParticipantView }) {
           <button
             type="button"
             {...props}
-            aria-label={`Menu ${p.name}`}
+            aria-label={t("Menu {name}", { name: p.name })}
             className="rounded-md p-1 text-fog opacity-0 group-hover:opacity-100 hover:bg-white/10 focus-visible:opacity-100 aria-expanded:opacity-100"
           >
             <MoreHorizontal className="size-4" />
           </button>
         )}
       />
-      {p.feedback && <span title={FEEDBACK[p.feedback].label}>{FEEDBACK[p.feedback].icon}</span>}
-      {p.handRaisedAt && <Hand aria-label="Mengangkat tangan" className="size-4 text-[#f2c14b]" />}
-      {p.recording && <Circle aria-label="Sedang merekam" className="size-3 fill-danger text-danger" />}
-      {p.share && <MonitorUp aria-label="Sedang share" className="size-4 text-[#7fd6c8]" />}
+      {p.feedback && <span title={translate(FEEDBACK[p.feedback].label)}>{FEEDBACK[p.feedback].icon}</span>}
+      {p.handRaisedAt && <Hand aria-label={t("Mengangkat tangan")} className="size-4 text-[#f2c14b]" />}
+      {p.recording && <Circle aria-label={t("Sedang merekam")} className="size-3 fill-danger text-danger" />}
+      {p.share && <MonitorUp aria-label={t("Sedang share")} className="size-4 text-[#7fd6c8]" />}
       {p.mic ? (
-        <Mic aria-label="Mic menyala" className={speaking ? "size-4 text-speaking" : "size-4"} />
+        <Mic aria-label={t("Mic menyala")} className={speaking ? "size-4 text-speaking" : "size-4"} />
       ) : (
         <MicOff aria-label="Mute" className="size-4 text-[#ff8f92]" />
       )}
       {p.cam ? (
-        <Video aria-label="Video menyala" className="size-4" />
+        <Video aria-label={t("Video menyala")} className="size-4" />
       ) : (
-        <VideoOff aria-label="Video mati" className="size-4 text-[#ff8f92]" />
+        <VideoOff aria-label={t("Video mati")} className="size-4 text-[#ff8f92]" />
       )}
     </li>
   );

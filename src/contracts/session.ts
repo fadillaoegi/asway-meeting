@@ -49,6 +49,7 @@ const settingsSchema = z
     allowRename: z.boolean(),
     allowReactions: z.boolean(),
     allowAnnotate: z.boolean(),
+    allowPhotos: z.boolean(),
     captions: z.boolean(),
     chat: z.enum(["none", "hosts", "everyone", "direct"]),
     shareWho: z.enum(["hosts", "all"]),
@@ -73,6 +74,8 @@ const command = <N extends string, S extends z.ZodRawShape>(name: N, shape: S) =
 export const commandSchema = z.discriminatedUnion("name", [
   command("media_ready", {}),
   command("report_media", { mic: z.boolean(), cam: z.boolean(), avatar: z.boolean().optional() }),
+  /** JPEG kecil dalam base64 ("/9j/" adalah awal setiap JPEG); null = kembali ke inisial. */
+  command("set_photo", { jpeg: z.string().max(100_000).regex(/^\/9j\/[A-Za-z0-9+/]+={0,2}$/).nullable() }),
   command("leave", { newHostId: id.optional() }),
   command("end", {}),
 
@@ -234,6 +237,8 @@ export interface ParticipantView {
   mic: boolean;
   cam: boolean;
   avatar: boolean;
+  /** Id foto profil; null = tampilkan inisial. */
+  photo: string | null;
   videoBlocked: boolean;
   canMultiPin: boolean;
   handRaisedAt: number | null;
@@ -307,7 +312,7 @@ export interface SessionView {
   /** Host bisa sedang berada di ruangan lain. */
   hostName: string | null;
   /** Hanya terisi untuk host dan co-host. */
-  waiting: { id: string; name: string }[];
+  waiting: { id: string; name: string; photo: string | null }[];
   spotlight: string[];
   breakout: BreakoutView;
   /** Host di ruangan lain yang sedang share ke semua room. */

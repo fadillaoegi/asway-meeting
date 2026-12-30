@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import { type PointerEvent, type ReactNode, useState } from "react";
 import type { AnnotationShape, AnnotationTool } from "@/contracts";
+import { msg, t, translate } from "@/client/i18n";
 import { cx, MenuItem, Popover } from "@/client/ui";
 import { useController, useMe, useMeeting } from "./context";
 import { SHAPE_WIDTH as WIDTH } from "./shape-canvas";
@@ -21,15 +22,15 @@ import { SHAPE_WIDTH as WIDTH } from "./shape-canvas";
 export type ActiveTool = AnnotationTool | "cursor" | "eraser";
 
 const TOOLS: { tool: ActiveTool; label: string; icon: ReactNode }[] = [
-  { tool: "cursor", label: "Kursor", icon: <MousePointer2 /> },
-  { tool: "pen", label: "Pena", icon: <Pencil /> },
-  { tool: "highlighter", label: "Stabilo", icon: <Highlighter /> },
-  { tool: "line", label: "Garis", icon: <Minus /> },
-  { tool: "arrow", label: "Panah", icon: <ArrowUpRight /> },
-  { tool: "rect", label: "Kotak", icon: <Square /> },
-  { tool: "ellipse", label: "Elips", icon: <Circle /> },
-  { tool: "text", label: "Teks", icon: <Type /> },
-  { tool: "eraser", label: "Penghapus", icon: <Eraser /> },
+  { tool: "cursor", label: msg("Kursor"), icon: <MousePointer2 /> },
+  { tool: "pen", label: msg("Pena"), icon: <Pencil /> },
+  { tool: "highlighter", label: msg("Stabilo"), icon: <Highlighter /> },
+  { tool: "line", label: msg("Garis"), icon: <Minus /> },
+  { tool: "arrow", label: msg("Panah"), icon: <ArrowUpRight /> },
+  { tool: "rect", label: msg("Kotak"), icon: <Square /> },
+  { tool: "ellipse", label: msg("Elips"), icon: <Circle /> },
+  { tool: "text", label: msg("Teks"), icon: <Type /> },
+  { tool: "eraser", label: msg("Penghapus"), icon: <Eraser /> },
 ];
 const COLORS = ["#e5383b", "#ffb703", "#38b000", "#1f7ae0", "#ffffff", "#111111"];
 const FREEHAND = new Set<ActiveTool>(["pen", "highlighter"]);
@@ -52,13 +53,13 @@ export function AnnotationToolbar({
   const clear = (scope: "all" | "mine") =>
     void controller.send({ name: "annotate_clear", sharerId, scope });
   return (
-    <div role="toolbar" aria-label="Anotasi" className="flex items-center gap-1 rounded-xl bg-raised p-1 shadow-xl">
+    <div role="toolbar" aria-label={t("Anotasi")} className="flex items-center gap-1 rounded-xl bg-raised p-1 shadow-xl">
       {TOOLS.map(({ tool: id, label, icon }) => (
         <button
           key={id}
           type="button"
-          title={label}
-          aria-label={label}
+          title={translate(label)}
+          aria-label={translate(label)}
           aria-pressed={tool === id}
           onClick={() => onTool(id)}
           className={cx("rounded-lg p-2 [&_svg]:size-4", tool === id ? "bg-brand" : "hover:bg-white/10")}
@@ -71,7 +72,7 @@ export function AnnotationToolbar({
           <button
             key={value}
             type="button"
-            aria-label={`Warna ${value}`}
+            aria-label={t("Warna {color}", { color: value })}
             aria-pressed={color === value}
             onClick={() => onColor(value)}
             style={{ backgroundColor: value }}
@@ -82,16 +83,16 @@ export function AnnotationToolbar({
       <Popover
         align="end"
         trigger={(props) => (
-          <button type="button" {...props} title="Hapus" aria-label="Hapus anotasi" className="rounded-lg p-2 hover:bg-white/10">
+          <button type="button" {...props} title={t("Hapus||gambar")} aria-label={t("Hapus anotasi")} className="rounded-lg p-2 hover:bg-white/10">
             <Trash2 className="size-4" />
           </button>
         )}
       >
         {(close) => (
           <>
-            <MenuItem onClick={() => (close(), clear("mine"))}>Hapus gambar saya</MenuItem>
+            <MenuItem onClick={() => (close(), clear("mine"))}>{t("Hapus gambar saya")}</MenuItem>
             {(me.isPrivileged || me.id === sharerId) && (
-              <MenuItem onClick={() => (close(), clear("all"))}>Hapus semua</MenuItem>
+              <MenuItem onClick={() => (close(), clear("all"))}>{t("Hapus semua")}</MenuItem>
             )}
           </>
         )}
@@ -190,7 +191,7 @@ export function AnnotationLayer({
       {typing && (
         <input
           autoFocus
-          aria-label="Teks anotasi"
+          aria-label={t("Teks anotasi")}
           maxLength={300}
           style={{ left: `${typing[0] * 100}%`, top: `${typing[1] * 100}%`, color }}
           className="absolute min-w-40 -translate-y-1/2 rounded border border-current bg-black/40 px-1 text-lg"

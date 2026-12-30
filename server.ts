@@ -24,6 +24,7 @@ app.prepare().then(() => {
   void container.broadcasts
     .recover()
     .catch((error) => console.error("[asway] Rekaman lama gagal diperiksa:", error));
+  void container.backgrounds.sync();
   server.listen(config.port, () => {
     console.log(`> Asway Meeting siap di http://localhost:${config.port}`);
   });

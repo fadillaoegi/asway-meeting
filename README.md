@@ -6,15 +6,15 @@ Belum ada login. Peserta cukup mengisi nama, dan pembuat rapat dikenali dari bro
 ## Menjalankan
 
 ```bash
-brew install livekit   # sekali saja
-npm install
-npm run dev            # aplikasi di :3000 dan LiveKit di :7880
+brew install livekit pnpm  # sekali saja
+pnpm install
+pnpm run dev           # aplikasi di :3000 dan LiveKit di :7880
 ```
 
 Rekaman cloud dan live streaming butuh Docker Desktop yang sudah menyala:
 
 ```bash
-npm run dev:cloud      # pengganti npm run dev, ditambah Redis dan LiveKit Egress di Docker
+pnpm run dev:cloud     # pengganti pnpm run dev, ditambah Redis dan LiveKit Egress di Docker
 ```
 
 Pertama kali, Docker mengunduh sekitar 1,3 GB. Hasil rekaman ada di `.data/recordings` dan bisa ditonton dari
@@ -23,16 +23,19 @@ beranda, menu rapat > Rekaman cloud. Docker sebaiknya diberi memori 4 GB atau le
 Untuk mencoba sendirian, mulai rapat lalu buka link undangannya di tab lain. Tab pertama menjadi host,
 tab berikutnya menjadi peserta. Browser hanya memberi akses kamera di `localhost` atau HTTPS.
 
-| Perintah            | Kegunaan                                                         |
-| ------------------- | ---------------------------------------------------------------- |
-| `npm test`          | Tes aturan rapat                                                 |
-| `npm run test:e2e`  | Tes multi-browser dengan kamera tiruan (butuh Google Chrome)     |
-| `npm run test:e2e:cloud` | Tes rekaman cloud dan live streaming; jalankan `npm run dev:cloud` dulu, butuh `ffmpeg` |
-| `npm run typecheck` | Pemeriksaan tipe                                                 |
-| `npm run lint`      | ESLint, termasuk batas antar lapisan                             |
+Tampilannya tersedia dalam bahasa Indonesia dan Inggris, mengikuti bahasa browser. Pilihannya bisa diganti di beranda
+atau di Pengaturan > Umum. Teksnya ada di `src/client/i18n`.
+
+| Perintah                  | Kegunaan |
+| ------------------------- | -------- |
+| `pnpm test`               | Tes aturan rapat |
+| `pnpm run test:e2e`       | Tes multi-browser dengan kamera tiruan (butuh Google Chrome) |
+| `pnpm run test:e2e:cloud` | Tes rekaman cloud dan live streaming; jalankan `pnpm run dev:cloud` dulu, butuh `ffmpeg` |
+| `pnpm run typecheck`      | Pemeriksaan tipe |
+| `pnpm run lint`           | ESLint, termasuk batas antar lapisan |
 
 Perubahan di `server.ts`, `src/domain`, `src/application`, `src/infrastructure`, atau `src/server` baru
-berlaku setelah `npm run dev` dijalankan ulang.
+berlaku setelah `pnpm run dev` dijalankan ulang.
 
 ## Arsitektur
 
@@ -54,11 +57,18 @@ baru dan menyesuaikan hak kirim audio/video di LiveKit. Pembatasan dari host dit
 
 ## Production
 
-Isi variabel di `.env.example`, lalu `npm run build` dan `npm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS.
+Isi variabel di `.env.example`, lalu `pnpm run build` dan `pnpm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS.
 
 Untuk rekaman cloud, jalankan LiveKit dengan Redis dan LiveKit Egress, lalu isi `CLOUD_RECORDING`,
 `RECORDER_PAGE_URL`, dan `EGRESS_OUTPUT_DIR`. `docker-compose.yaml` hanya untuk pengembangan karena kuncinya terbuka.
 Di Linux, folder `DATA_DIR/recordings` harus bisa ditulis oleh user 1001 (user di container egress).
+
+Gambar dan video latar yang diunggah disimpan di `DATA_DIR/backgrounds`. Untuk memindahkannya ke Google Drive:
+
+1. Siapkan service account dengan Google Drive API aktif, lalu unduh file kuncinya (JSON) ke folder `keys/`.
+2. Bagikan sebuah folder, sebaiknya di Shared Drive, ke email service account itu dengan izin mengubah isi.
+3. Isi `GOOGLE_DRIVE_ROOT_FOLDER` (ID folder dari URL-nya) dan `GOOGLE_DRIVE_KEY_FILE` di `.env.local` untuk
+   development atau `.env` untuk production, lalu jalankan ulang server.
 
 Rapat yang sedang berlangsung disimpan di memori dan undangan di `DATA_DIR`, jadi jalankan **satu** instance
 saja. Untuk lebih dari satu, ganti `InMemorySessionStore` dan repository di `src/server/container.ts`.

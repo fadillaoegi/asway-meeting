@@ -14,7 +14,7 @@ import {
   tileVideo,
 } from "./helpers";
 
-// Butuh Docker: jalankan `npm run dev:cloud`, lalu `npm run test:e2e:cloud`.
+// Butuh Docker: jalankan `pnpm run dev:cloud`, lalu `pnpm run test:e2e:cloud`.
 test.skip(process.env.CLOUD_RECORDING !== "1", "Mesin perekam tidak dijalankan");
 test.describe.configure({ timeout: 120_000 });
 

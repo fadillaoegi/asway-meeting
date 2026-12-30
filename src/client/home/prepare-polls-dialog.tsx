@@ -4,6 +4,7 @@ import { Plus } from "lucide-react";
 import { useEffect, useState } from "react";
 import type { OwnedMeetingView, PollDraft } from "@/contracts";
 import { meetingsApi } from "@/client/gateways/meetings-api";
+import { t } from "@/client/i18n";
 import { newPoll, PollEditor } from "@/client/polls/poll-editor";
 import { Button, Modal } from "@/client/ui";
 
@@ -56,31 +57,31 @@ export function PreparePollsDialog({ meeting, onClose }: { meeting: OwnedMeeting
   }
   return (
     <Modal
-      title={`Polling untuk ${meeting.topic}`}
+      title={t("Polling untuk {topic}", { topic: meeting.topic })}
       onClose={onClose}
       footer={
         <Button disabled={!polls} onClick={() => setEditing(newPoll())}>
-          <Plus className="size-4" /> Buat polling
+          <Plus className="size-4" /> {t("Buat polling")}
         </Button>
       }
     >
       {alert}
-      {!polls && !error && <p className="text-sm text-muted">Memuat…</p>}
+      {!polls && !error && <p className="text-sm text-muted">{t("Memuat…")}</p>}
       {polls?.length === 0 && (
-        <p className="text-sm text-muted">Belum ada polling. Yang Anda buat di sini siap dimulai saat rapat.</p>
+        <p className="text-sm text-muted">{t("Belum ada polling. Yang Anda buat di sini siap dimulai saat rapat.")}</p>
       )}
       <ul className="flex flex-col gap-2">
         {polls?.map((poll) => (
           <li key={poll.id} className="flex items-center gap-2 rounded-xl border border-line p-3">
             <span className="min-w-0 flex-1 text-sm">
               <span className="block truncate font-medium">{poll.title}</span>
-              <span className="text-muted">{poll.questions.length} pertanyaan</span>
+              <span className="text-muted">{t("{count} pertanyaan", { count: poll.questions.length })}</span>
             </span>
             <Button variant="quiet" onClick={() => setEditing(poll)}>
-              Ubah
+              {t("Ubah")}
             </Button>
             <Button variant="quiet" onClick={() => void save(polls.filter((p) => p.id !== poll.id))}>
-              Hapus
+              {t("Hapus")}
             </Button>
           </li>
         ))}

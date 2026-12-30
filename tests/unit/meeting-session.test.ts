@@ -313,3 +313,29 @@ describe("raise hand", () => {
     expect(session.require("budi").handRaisedAt).toBeNull();
   });
 });
+
+describe("foto profil", () => {
+  it("bisa dipasang sejak waiting room, diganti, dan dihapus", () => {
+    create({ waitingRoom: true });
+    join("host", { owner: true });
+    join("budi");
+    session.setPhoto("budi", { id: "foto-1", jpeg: "/9j/a" });
+    expect(session.photoOf(session.require("budi"))?.id).toBe("foto-1");
+    session.admit("host", "all", clock++);
+    expect(session.photoOf(session.require("budi"))?.id).toBe("foto-1");
+    session.setPhoto("budi", null);
+    expect(session.photoOf(session.require("budi"))).toBeNull();
+  });
+
+  it("disembunyikan saat host melarangnya atau menghentikan aktivitas peserta", () => {
+    join("host", { owner: true });
+    join("budi");
+    session.setPhoto("budi", { id: "foto-1", jpeg: "/9j/a" });
+    session.updateSettings("host", { allowPhotos: false });
+    expect(session.photoOf(session.require("budi"))).toBeNull();
+    session.updateSettings("host", { allowPhotos: true });
+    expect(session.photoOf(session.require("budi"))?.id).toBe("foto-1");
+    session.suspendActivities("host");
+    expect(session.photoOf(session.require("budi"))).toBeNull();
+  });
+});

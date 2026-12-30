@@ -2,6 +2,7 @@
 
 import { Circle, Pause, Radio } from "lucide-react";
 import { useState } from "react";
+import { t, translate } from "@/client/i18n";
 import { Button, Field, Input, MenuDivider, MenuItem, MenuLabel, Modal } from "@/client/ui";
 import { captureByOthers } from "./capture-notice";
 import { useController, useMe, useMeeting, useView } from "./context";
@@ -13,26 +14,26 @@ export function RecordingIndicator() {
   const recorders = participants.filter((p) => p.recording);
   const running = recording?.status === "on" || recorders.some((p) => p.recording === "on");
   const label = running
-    ? "Merekam"
+    ? t("Merekam")
     : recording?.status === "starting"
-      ? "Menyiapkan rekaman…"
-      : "Rekaman dijeda";
-  const by = [...recorders.map((p) => p.name), ...(recording ? ["server (cloud)"] : [])];
+      ? t("Menyiapkan rekaman…")
+      : t("Rekaman dijeda");
+  const by = [...recorders.map((p) => p.name), ...(recording ? [t("server (cloud)")] : [])];
   return (
     <>
       {by.length > 0 && (
-        <span data-testid="recording" title={`Direkam oleh ${by.join(", ")}`} className={BADGE}>
+        <span data-testid="recording" title={t("Direkam oleh {names}", { names: by.join(", ") })} className={BADGE}>
           {running ? <Circle className="size-3 fill-danger text-danger" /> : <Pause className="size-3" />}
           {label}
         </span>
       )}
       {stream && (
-        <span data-testid="stream" title={`Disiarkan ke ${stream.service}`} className={BADGE}>
+        <span data-testid="stream" title={t("Disiarkan ke {service}", { service: translate(stream.service) })} className={BADGE}>
           <Radio className={stream.status === "live" ? "size-3 text-danger" : "size-3"} />
-          {stream.status === "live" ? "LIVE" : "Menyiapkan siaran…"}
+          {stream.status === "live" ? "LIVE" : t("Menyiapkan siaran…")}
           {stream.watchUrl && (
             <a href={stream.watchUrl} target="_blank" rel="noreferrer" className="underline">
-              Tonton
+              {t("Tonton")}
             </a>
           )}
         </span>
@@ -64,18 +65,18 @@ export function RecordMenu({ close }: { close(): void }) {
   const showCloud = me.isPrivileged && cloud;
   return (
     <>
-      {showCloud && <MenuLabel>Komputer ini</MenuLabel>}
+      {showCloud && <MenuLabel>{t("Komputer ini")}</MenuLabel>}
       {me.recording ? (
         <>
           <MenuItem onClick={act(() => controller.pauseRecording(me.recording !== "paused"))}>
-            {me.recording === "paused" ? "Lanjutkan rekaman" : "Jeda rekaman"}
+            {me.recording === "paused" ? t("Lanjutkan rekaman") : t("Jeda rekaman")}
           </MenuItem>
           <MenuItem danger onClick={act(() => controller.stopRecording())}>
-            Hentikan dan simpan
+            {t("Hentikan dan simpan")}
           </MenuItem>
         </>
       ) : (
-        <MenuItem onClick={act(() => controller.startRecording())}>Rekam di komputer ini</MenuItem>
+        <MenuItem onClick={act(() => controller.startRecording())}>{t("Rekam di komputer ini")}</MenuItem>
       )}
       {showCloud && (
         <>
@@ -85,15 +86,15 @@ export function RecordMenu({ close }: { close(): void }) {
             <>
               {recording.status !== "starting" && (
                 <MenuItem onClick={cloudRecord(recording.status === "paused" ? "resume" : "pause")}>
-                  {recording.status === "paused" ? "Lanjutkan rekaman cloud" : "Jeda rekaman cloud"}
+                  {recording.status === "paused" ? t("Lanjutkan rekaman cloud") : t("Jeda rekaman cloud")}
                 </MenuItem>
               )}
               <MenuItem danger onClick={cloudRecord("stop")}>
-                Hentikan rekaman cloud
+                {t("Hentikan rekaman cloud")}
               </MenuItem>
             </>
           ) : (
-            <MenuItem onClick={cloudRecord("start")}>Rekam ke cloud</MenuItem>
+            <MenuItem onClick={cloudRecord("start")}>{t("Rekam ke cloud")}</MenuItem>
           )}
         </>
       )}
@@ -109,7 +110,7 @@ export function StreamDialog({ onClose }: { onClose(): void }) {
   const [watchUrl, setWatchUrl] = useState("");
   const [sending, setSending] = useState(false);
   return (
-    <Modal title="Siarkan langsung" size="sm" onClose={onClose}>
+    <Modal title={t("Siarkan langsung")} size="sm" onClose={onClose}>
       <form
         className="flex flex-col gap-4"
         onSubmit={async (event) => {
@@ -126,10 +127,9 @@ export function StreamDialog({ onClose }: { onClose(): void }) {
         }}
       >
         <p className="text-sm text-muted">
-          Salin URL dan stream key dari YouTube, Twitch, Facebook, atau layanan RTMP lain. Hanya ruang utama yang
-          disiarkan, bukan breakout room.
+          {t("Salin URL dan stream key dari YouTube, Twitch, Facebook, atau layanan RTMP lain. Hanya ruang utama yang disiarkan, bukan breakout room.")}
         </p>
-        <Field label="URL streaming">
+        <Field label={t("URL streaming")}>
           {(id) => (
             <Input
               id={id}
@@ -141,7 +141,7 @@ export function StreamDialog({ onClose }: { onClose(): void }) {
             />
           )}
         </Field>
-        <Field label="Stream key" hint="Jangan berikan ke orang lain. Kunci ini tidak disimpan.">
+        <Field label="Stream key" hint={t("Jangan berikan ke orang lain. Kunci ini tidak disimpan.")}>
           {(id) => (
             <Input
               id={id}
@@ -153,7 +153,7 @@ export function StreamDialog({ onClose }: { onClose(): void }) {
             />
           )}
         </Field>
-        <Field label="Halaman untuk menonton (opsional)" hint="Ditampilkan ke semua peserta.">
+        <Field label={t("Halaman untuk menonton (opsional)")} hint={t("Ditampilkan ke semua peserta.")}>
           {(id) => (
             <Input
               id={id}
@@ -165,7 +165,7 @@ export function StreamDialog({ onClose }: { onClose(): void }) {
           )}
         </Field>
         <Button type="submit" disabled={sending}>
-          {sending ? "Menyiapkan…" : "Mulai siaran"}
+          {sending ? t("Menyiapkan…") : t("Mulai siaran")}
         </Button>
       </form>
     </Modal>
@@ -187,10 +187,10 @@ export function RecordingPrompts() {
     const { recorded, streamed } = captureByOthers(view);
     const title =
       recorded && streamed
-        ? "Rapat ini direkam dan disiarkan langsung"
+        ? t("Rapat ini direkam dan disiarkan langsung")
         : streamed
-          ? "Rapat ini sedang disiarkan langsung"
-          : "Rapat ini sedang direkam";
+          ? t("Rapat ini sedang disiarkan langsung")
+          : t("Rapat ini sedang direkam");
     return (
       <Modal
         title={title}
@@ -199,15 +199,18 @@ export function RecordingPrompts() {
         footer={
           <>
             <Button variant="quiet" onClick={() => controller.leave()}>
-              Keluar dari rapat
+              {t("Keluar dari rapat")}
             </Button>
-            <Button onClick={accept}>Mengerti</Button>
+            <Button onClick={accept}>{t("Mengerti")}</Button>
           </>
         }
       >
         <p className="text-sm text-muted">
-          Dengan tetap berada di rapat, suara, video, dan layar yang Anda bagikan ikut{" "}
-          {recorded && streamed ? "terekam dan disiarkan" : streamed ? "disiarkan" : "terekam"}.
+          {recorded && streamed
+            ? t("Dengan tetap berada di rapat, suara, video, dan layar yang Anda bagikan ikut terekam dan disiarkan.")
+            : streamed
+              ? t("Dengan tetap berada di rapat, suara, video, dan layar yang Anda bagikan ikut disiarkan.")
+              : t("Dengan tetap berada di rapat, suara, video, dan layar yang Anda bagikan ikut terekam.")}
         </p>
       </Modal>
     );
@@ -223,19 +226,19 @@ export function RecordingPrompts() {
   return (
     <Modal
       key={request.participantId}
-      title={`${request.name} ingin merekam rapat`}
+      title={t("{name} ingin merekam rapat", { name: request.name })}
       size="sm"
       onClose={() => answer(false)}
       footer={
         <>
           <Button variant="quiet" onClick={() => answer(false)}>
-            Tolak
+            {t("Tolak")}
           </Button>
-          <Button onClick={() => answer(true)}>Izinkan</Button>
+          <Button onClick={() => answer(true)}>{t("Izinkan")}</Button>
         </>
       }
     >
-      <p className="text-sm text-muted">Rekaman disimpan di komputer peserta itu. Semua orang akan diberi tahu.</p>
+      <p className="text-sm text-muted">{t("Rekaman disimpan di komputer peserta itu. Semua orang akan diberi tahu.")}</p>
     </Modal>
   );
 }

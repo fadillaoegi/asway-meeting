@@ -8,6 +8,7 @@ import { cx } from "@/client/ui";
 import { type ActiveTool, AnnotationLayer, AnnotationToolbar } from "./annotation-layer";
 import { useController, useMe, useMeeting, useView } from "./context";
 import { downloadBlob, fileStamp } from "@/client/format";
+import { t } from "@/client/i18n";
 import { whiteboardImage } from "./shape-canvas";
 import { useVideoTrack } from "./tile";
 
@@ -45,7 +46,7 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
   const player = isMine ? controller.media.activeShare?.player : null;
 
   return (
-    <section aria-label={`Share dari ${sharer.name}`} className="flex size-full min-h-0 min-w-0 flex-col gap-2">
+    <section aria-label={t("Share dari {name}", { name: sharer.name })} className="flex size-full min-h-0 min-w-0 flex-col gap-2">
       <div className="flex min-h-10 flex-wrap items-center justify-center gap-2">
         {sharers.length > 1 &&
           sharers.map((p) => (
@@ -62,11 +63,11 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
         <div className="flex items-center gap-1 rounded-xl bg-tile p-1 pl-3 text-xs">
           <span className="mr-1">
             {whiteboard
-              ? `Whiteboard ${isMine ? "Anda" : sharer.name}`
+              ? isMine ? t("Whiteboard Anda") : t("Whiteboard {name}", { name: sharer.name })
               : isMine
-                ? "Anda sedang share"
-                : `${sharer.name} sedang share`}
-            {share.paused && " (dijeda)"}
+                ? t("Anda sedang share")
+                : t("{name} sedang share", { name: sharer.name })}
+            {share.paused && ` ${t("(dijeda)")}`}
           </span>
           {canAnnotate && (
             <button
@@ -78,7 +79,7 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
                 setTool(annotating ? "cursor" : "pen");
               }}
             >
-              <PenLine /> {whiteboard ? "Gambar" : "Anotasi"}
+              <PenLine /> {whiteboard ? t("Gambar") : t("Anotasi")}
             </button>
           )}
           {isMine && (
@@ -92,15 +93,15 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
               >
                 {whiteboard
                   ? share.annotation
-                    ? "Hanya saya yang menggambar"
-                    : "Izinkan semua menggambar"
+                    ? t("Hanya saya yang menggambar")
+                    : t("Izinkan semua menggambar")
                   : share.annotation
-                    ? "Larang anotasi"
-                    : "Izinkan anotasi"}
+                    ? t("Larang anotasi")
+                    : t("Izinkan anotasi")}
               </button>
               {!whiteboard && (
                 <button type="button" className={BAR_BUTTON} onClick={() => void controller.pauseShare(!share.paused)}>
-                  {share.paused ? <Play /> : <Pause />} {share.paused ? "Lanjutkan" : "Jeda"}
+                  {share.paused ? <Play /> : <Pause />} {share.paused ? t("Lanjutkan") : t("Jeda")}
                 </button>
               )}
               <button
@@ -108,7 +109,7 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
                 className={cx(BAR_BUTTON, "bg-danger hover:bg-danger-strong")}
                 onClick={() => void controller.stopShare()}
               >
-                <Square /> {whiteboard ? "Tutup whiteboard" : "Stop share"}
+                <Square /> {whiteboard ? t("Tutup whiteboard") : "Stop share"}
               </button>
             </>
           )}
@@ -121,13 +122,13 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
                 downloadBlob(`Whiteboard ${fileStamp(share.startedAt)}.png`, await whiteboardImage(shapes));
               }}
             >
-              <Download /> Simpan gambar
+              <Download /> {t("Simpan gambar")}
             </button>
           )}
           {!isMine && (
             <button
               type="button"
-              aria-label="Layar penuh"
+              aria-label={t("Layar penuh")}
               className={BAR_BUTTON}
               onClick={() => void area.current?.requestFullscreen()}
             >
@@ -162,7 +163,7 @@ export function ShareView({ sharers }: { sharers: ParticipantView[] }) {
           )}
           {!active && !player && !whiteboard && (
             <p className="absolute inset-0 grid place-items-center text-sm text-fog">
-              {share.paused ? "Share sedang dijeda" : "Menunggu gambar…"}
+              {share.paused ? t("Share sedang dijeda") : t("Menunggu gambar…")}
             </p>
           )}
           <AnnotationLayer

@@ -7,7 +7,7 @@ const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"]
 
 export const metadata: Metadata = {
   title: "Asway Meeting",
-  description: "Rapat video online: mulai, gabung, dan jadwalkan rapat dari browser.",
+  description: "Rapat video online dari browser. Online video meetings in your browser.",
   // Link undangan memuat passcode; jangan bocorkan ke situs lain.
   referrer: "same-origin",
 };

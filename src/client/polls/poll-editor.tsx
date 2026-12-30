@@ -3,12 +3,13 @@
 import { Plus, X } from "lucide-react";
 import { type FormEvent, type ReactNode, useId, useState } from "react";
 import type { PollDraft, PollQuestion, QuestionType } from "@/contracts";
+import { msg, t, translate } from "@/client/i18n";
 import { Button, cx, Field, Input, Modal, Select, Toggle } from "@/client/ui";
 
 const TYPES: Record<QuestionType, string> = {
-  single: "Pilih satu",
-  multiple: "Pilih beberapa",
-  short: "Jawaban singkat",
+  single: msg("Pilih satu"),
+  multiple: msg("Pilih beberapa"),
+  short: msg("Jawaban singkat"),
 };
 
 const newQuestion = (): PollQuestion => ({
@@ -62,30 +63,30 @@ export function PollEditor({
 
   return (
     <Modal
-      title={initial.title ? "Ubah polling" : "Buat polling"}
+      title={initial.title ? t("Ubah polling") : t("Buat polling")}
       size="lg"
       onClose={onClose}
       footer={
         <>
           <Button variant="quiet" onClick={onClose}>
-            Batal
+            {t("Batal")}
           </Button>
           <Button type="submit" form={formId}>
-            Simpan
+            {t("Simpan")}
           </Button>
         </>
       }
     >
       {notice}
       <form id={formId} onSubmit={submit} className="flex flex-col gap-5">
-        <Field label="Judul">
+        <Field label={t("Judul")}>
           {(id) => (
             <Input id={id} autoFocus required maxLength={200} value={draft.title} onChange={(e) => change({ title: e.target.value })} />
           )}
         </Field>
         <div className="flex flex-wrap gap-6">
-          <Toggle label="Jawaban anonim" checked={draft.anonymous} onChange={(anonymous) => change({ anonymous })} />
-          <Toggle label="Kuis dengan jawaban benar" checked={draft.quiz} onChange={(quiz) => change({ quiz })} />
+          <Toggle label={t("Jawaban anonim")} checked={draft.anonymous} onChange={(anonymous) => change({ anonymous })} />
+          <Toggle label={t("Kuis dengan jawaban benar")} checked={draft.quiz} onChange={(quiz) => change({ quiz })} />
         </div>
         {draft.questions.map((q, index) => (
           <QuestionEditor
@@ -107,7 +108,7 @@ export function PollEditor({
           disabled={draft.questions.length >= 50}
           onClick={() => change({ questions: [...draft.questions, newQuestion()] })}
         >
-          <Plus className="size-4" /> Tambah pertanyaan
+          <Plus className="size-4" /> {t("Tambah pertanyaan")}
         </Button>
       </form>
     </Modal>
@@ -149,25 +150,25 @@ function QuestionEditor({
     });
   return (
     <fieldset className="flex flex-col gap-3 rounded-xl border border-line p-4">
-      <legend className="px-1 text-sm font-medium">Pertanyaan {number}</legend>
+      <legend className="px-1 text-sm font-medium">{t("Pertanyaan")} {number}</legend>
       <div className="flex gap-2">
         <Input
-          aria-label={`Teks pertanyaan ${number}`}
-          placeholder="Tulis pertanyaan"
+          aria-label={t("Teks pertanyaan {number}", { number })}
+          placeholder={t("Tulis pertanyaan")}
           required
           maxLength={500}
           value={q.text}
           onChange={(e) => onChange({ text: e.target.value })}
         />
         <Select
-          aria-label={`Jenis pertanyaan ${number}`}
+          aria-label={t("Jenis pertanyaan {number}", { number })}
           className="max-w-44"
           value={q.type}
           onChange={(e) => setType(e.target.value as QuestionType)}
         >
           {Object.entries(TYPES).map(([value, label]) => (
             <option key={value} value={value}>
-              {label}
+              {translate(label)}
             </option>
           ))}
         </Select>
@@ -179,15 +180,15 @@ function QuestionEditor({
               <input
                 type={q.type === "single" ? "radio" : "checkbox"}
                 name={`correct-${q.id}`}
-                aria-label={`Pilihan ${i + 1} benar`}
+                aria-label={t("Pilihan {number} benar", { number: i + 1 })}
                 className="size-4 shrink-0 accent-brand"
                 checked={q.correct.includes(i)}
                 onChange={() => toggleCorrect(i)}
               />
             )}
             <Input
-              aria-label={`Pertanyaan ${number} pilihan ${i + 1}`}
-              placeholder={`Pilihan ${i + 1}`}
+              aria-label={t("Pertanyaan {question} pilihan {number}", { question: number, number: i + 1 })}
+              placeholder={t("Pilihan {number}", { number: i + 1 })}
               required
               maxLength={200}
               value={option}
@@ -195,7 +196,7 @@ function QuestionEditor({
             />
             <button
               type="button"
-              aria-label={`Hapus pilihan ${i + 1}`}
+              aria-label={t("Hapus pilihan {number}", { number: i + 1 })}
               disabled={q.options.length <= 2}
               onClick={() => removeOption(i)}
               className={cx("rounded-lg p-2 text-muted hover:bg-paper", q.options.length <= 2 && "invisible")}
@@ -207,12 +208,12 @@ function QuestionEditor({
       <div className="flex gap-2">
         {q.type !== "short" && q.options.length < 10 && (
           <Button variant="ghost" className="h-9" onClick={() => onChange({ options: [...q.options, ""] })}>
-            Tambah pilihan
+            {t("Tambah pilihan")}
           </Button>
         )}
         {onRemove && (
           <Button variant="ghost" className="h-9" onClick={onRemove}>
-            Hapus pertanyaan
+            {t("Hapus pertanyaan")}
           </Button>
         )}
       </div>

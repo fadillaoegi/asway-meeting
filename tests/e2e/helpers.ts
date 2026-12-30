@@ -6,11 +6,23 @@ export const test = base.extend<{ closeParticipants: void }>({
   closeParticipants: [
     async ({ browser }, use) => {
       await use();
+      await Promise.all(browser.contexts().flatMap((context) => context.pages().map(removeUploads)));
       await Promise.all(browser.contexts().map((context) => context.close()));
     },
     { auto: true },
   ],
 });
+
+/** Latar unggahan tes ikut terkirim ke Google Drive bila server yang diuji memakainya, jadi dibuang lagi. */
+async function removeUploads(page: Page) {
+  await page
+    .evaluate(async () => {
+      const { state } = JSON.parse(localStorage.getItem("asway.preferences") ?? "{}");
+      const uploads: { id: string }[] = state?.uploadedBackgrounds ?? [];
+      await Promise.all(uploads.map(({ id }) => fetch(`/api/backgrounds/${id}`, { method: "DELETE" })));
+    })
+    .catch(() => undefined); // halaman yang sudah ditutup atau belum dibuka
+}
 
 export interface TestMeeting {
   code: string;

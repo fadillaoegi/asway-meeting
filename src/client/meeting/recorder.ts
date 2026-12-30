@@ -1,4 +1,5 @@
 import type { MediaRoom } from "@/client/gateways/media-room";
+import { t } from "@/client/i18n";
 import { HEIGHT, SceneComposer, WIDTH } from "./composer";
 import type { MeetingStore } from "./store";
 
@@ -43,7 +44,7 @@ export class MeetingRecorder {
   start() {
     const mimeType = TYPES.find((type) => window.MediaRecorder?.isTypeSupported(type));
     if (!mimeType || !("MediaStreamTrackGenerator" in window)) {
-      throw new Error("Merekam baru didukung di Chrome dan Edge.");
+      throw new Error(t("Merekam baru didukung di Chrome dan Edge."));
     }
     const picture = new MediaStreamTrackGenerator({ kind: "video" });
     this.writer = picture.writable.getWriter();

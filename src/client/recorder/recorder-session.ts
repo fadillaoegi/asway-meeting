@@ -10,6 +10,9 @@ const PATIENCE_MS = 4000;
 /** Sama dengan rekamannya. Menggambar lebih sering hanya menghabiskan CPU mesin perekam. */
 const FRAME_MS = 1000 / 30;
 
+/** Mesin perekam tidak tahu bahasa penonton rekaman, jadi ditulis dalam keduanya. */
+const EMPTY_TEXT = "Semua peserta sedang di breakout room / Everyone is in breakout rooms";
+
 /**
  * Peserta tak terlihat yang layarnya direkam. LiveKit Egress membuka halaman ini di Chrome dan
  * menunggu tulisan START_RECORDING dan END_RECORDING di console.
@@ -42,7 +45,7 @@ export class RecorderSession {
   async start(canvas: HTMLCanvasElement, access: { observer: string; url: string; token: string }) {
     canvas.width = WIDTH;
     canvas.height = HEIGHT;
-    this.composer = new SceneComposer(canvas.getContext("2d", { alpha: false })!, this.store, this.media);
+    this.composer = new SceneComposer(canvas.getContext("2d", { alpha: false })!, this.store, this.media, () => EMPTY_TEXT);
     try {
       await Promise.all([
         this.signaling.observe(access.observer),

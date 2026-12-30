@@ -1,7 +1,7 @@
-import type { Track, TrackProcessor } from "livekit-client";
-import { drawAvatar, easePose, IDLE_POSE, type AvatarKind } from "@/client/avatars";
-import { SEGMENTER_MODEL, VISION_WASM } from "./vision";
-import type { VideoEffect, VideoFilter } from "@/client/preferences";
+import type { LocalVideoTrack } from "livekit-client";
+import { t } from "@/client/i18n";
+import type { VideoEffects, VideoFilter } from "@/client/preferences";
+import type { EffectProcessor } from "./effect-processor";
 
 export const FILTER_CSS: Record<VideoFilter, string> = {
   mono: "grayscale(1) contrast(1.05)",
@@ -12,92 +12,46 @@ export const FILTER_CSS: Record<VideoFilter, string> = {
   bright: "brightness(1.18) contrast(1.02)",
 };
 
-export const AVATAR_PROCESSOR = "asway-avatar";
+export const pickEffects = ({ background, filter, avatar, greenScreen }: VideoEffects): VideoEffects => ({
+  background,
+  filter,
+  avatar,
+  greenScreen,
+});
 
-/** Efek diterapkan sebelum video dikirim, sehingga latar asli tidak pernah bocor. */
-export async function createVideoProcessor(
-  effect: VideoEffect,
-): Promise<TrackProcessor<Track.Kind.Video> | undefined> {
-  if (effect.kind === "none") return undefined;
-  // Model segmentasi cukup besar; dimuat hanya saat dipakai.
-  const { BackgroundProcessor, ProcessorWrapper, VideoTransformer, supportsBackgroundProcessors } =
-    await import("@livekit/track-processors");
-  if (!supportsBackgroundProcessors()) {
-    throw new Error("Browser ini belum mendukung efek video.");
-  }
-  const assetPaths = { tasksVisionFileSet: VISION_WASM, modelAssetPath: SEGMENTER_MODEL };
-  if (effect.kind === "blur") {
-    return BackgroundProcessor({ mode: "background-blur", blurRadius: 12, assetPaths });
-  }
-  if (effect.kind === "image") {
-    return BackgroundProcessor({ mode: "virtual-background", imagePath: effect.url, assetPaths });
-  }
+export const sameEffects = (a: VideoEffects, b: VideoEffects) =>
+  a.background === b.background &&
+  a.filter === b.filter &&
+  a.avatar === b.avatar &&
+  a.greenScreen === b.greenScreen;
 
-  if (effect.kind === "avatar") return createAvatarProcessor(effect.avatar);
+/** Green screen hanya berarti bila ada gambar atau video penggantinya. */
+export const usesScreen = ({ background, greenScreen }: VideoEffects) =>
+  background.kind === "image" && greenScreen !== null;
 
-  const css = FILTER_CSS[effect.filter];
-  class FilterTransformer extends VideoTransformer<Record<string, unknown>> {
-    // Kanvas bawaan sudah dipakai WebGL, sehingga tidak bisa memberi konteks 2D.
-    private readonly surface = new OffscreenCanvas(1, 1);
+const hasEffects = ({ background, filter, avatar }: VideoEffects) =>
+  background.kind !== "none" || filter !== null || avatar !== null;
 
-    async transform(frame: VideoFrame, controller: TransformStreamDefaultController<VideoFrame>) {
-      const canvas = this.surface;
-      const context = canvas.getContext("2d")!;
-      if (canvas.width !== frame.displayWidth || canvas.height !== frame.displayHeight) {
-        canvas.width = frame.displayWidth;
-        canvas.height = frame.displayHeight;
-      }
-      context.filter = css;
-      context.drawImage(frame, 0, 0, canvas.width, canvas.height);
-      controller.enqueue(new VideoFrame(canvas, { timestamp: frame.timestamp }));
-      frame.close();
-    }
-    async update() {}
-  }
-  return new ProcessorWrapper(new FilterTransformer(), "asway-filter");
+/** Efek dipasang sebelum video dikirim, sehingga gambar asli tidak pernah bocor. */
+export async function createVideoProcessor(effects: VideoEffects): Promise<EffectProcessor | undefined> {
+  if (!hasEffects(effects)) return undefined;
+  // Mesinnya cukup besar; dimuat hanya saat dipakai.
+  const { createEffectProcessor } = await import("./effect-processor");
+  const processor = createEffectProcessor(pickEffects(effects));
+  if (!processor) throw new Error(t("Browser ini belum mendukung efek video."));
+  return processor;
 }
 
-/** Wajah dibaca paling sering sekian milidetik sekali; di antaranya avatar bergerak halus menuju pose terakhir. */
-const FACE_INTERVAL_MS = 50;
+export const processorOn = (track: LocalVideoTrack | undefined) =>
+  track?.getProcessor() as EffectProcessor | undefined;
 
-/** Yang dikirim selalu gambar avatar. Gambar kamera hanya dibaca di sini dan tidak pernah diteruskan. */
-async function createAvatarProcessor(kind: AvatarKind): Promise<TrackProcessor<Track.Kind.Video>> {
-  const [{ ProcessorWrapper, VideoTransformer }, { createFaceReader }, { poseFrom }] = await Promise.all([
-    import("@livekit/track-processors"),
-    import("./vision"),
-    import("./face-pose"),
-  ]);
-  const reader = await createFaceReader();
-
-  class AvatarTransformer extends VideoTransformer<Record<string, unknown>> {
-    private readonly surface = new OffscreenCanvas(1, 1);
-    private pose = IDLE_POSE;
-    private target = IDLE_POSE;
-    private lastRead = 0;
-
-    async transform(frame: VideoFrame, controller: TransformStreamDefaultController<VideoFrame>) {
-      try {
-        const { displayWidth: width, displayHeight: height, timestamp } = frame;
-        const canvas = this.surface;
-        if (canvas.width !== width || canvas.height !== height) Object.assign(canvas, { width, height });
-        const now = performance.now();
-        if (now - this.lastRead >= FACE_INTERVAL_MS) {
-          this.lastRead = now;
-          // Tanpa wajah di depan kamera, avatar kembali diam di tengah.
-          this.target = poseFrom(reader.detectForVideo(frame, now), width / height) ?? IDLE_POSE;
-        }
-        this.pose = easePose(this.pose, this.target, 0.45);
-        drawAvatar(canvas.getContext("2d")!, kind, this.pose, width, height);
-        controller.enqueue(new VideoFrame(canvas, { timestamp }));
-      } finally {
-        frame.close();
-      }
-    }
-    async update() {}
-    async destroy() {
-      await super.destroy();
-      reader.close();
-    }
-  }
-  return new ProcessorWrapper(new AvatarTransformer(), AVATAR_PROCESSOR);
+/**
+ * Mengganti efek pada kamera yang sedang menyala. Prosesornya dipakai terus, karena LiveKit
+ * mengirim gambar kamera asli sesaat setiap kali prosesor ditukar.
+ */
+export async function applyEffects(track: LocalVideoTrack, effects: VideoEffects) {
+  const current = processorOn(track);
+  if (!hasEffects(effects)) return current && track.stopProcessor();
+  if (current) return current.show(pickEffects(effects));
+  await track.setProcessor((await createVideoProcessor(effects))!);
 }

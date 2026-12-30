@@ -4,18 +4,19 @@ import { useEffect, useState } from "react";
 import type { MeetingReport, OwnedMeetingView } from "@/contracts";
 import { meetingsApi } from "@/client/gateways/meetings-api";
 import { downloadCsv, fileStamp, formatDateTime, formatTime } from "@/client/format";
+import { t, translate } from "@/client/i18n";
 import { Button, Modal } from "@/client/ui";
 
 const minutes = (from: number, to: number) => Math.max(1, Math.round((to - from) / 60_000));
 
 function saveAttendance(report: MeetingReport) {
-  downloadCsv(`Kehadiran ${report.topic} ${fileStamp(report.startedAt)}.csv`, [
-    ["Nama", "Host", "Masuk", "Keluar", "Durasi (menit)"],
+  downloadCsv(`${t("Kehadiran {topic} {date}", { topic: report.topic, date: fileStamp(report.startedAt) })}.csv`, [
+    [t("Nama"), "Host", t("Masuk||waktu"), t("Keluar||waktu"), t("Durasi (menit)")],
     ...report.attendance.map((entry) => {
       const left = entry.leftAt ?? report.endedAt;
       return [
         entry.name,
-        entry.isHost ? "Ya" : "Tidak",
+        entry.isHost ? t("Ya") : t("Tidak"),
         fileStamp(entry.joinedAt),
         fileStamp(left),
         minutes(entry.joinedAt, left),
@@ -25,14 +26,14 @@ function saveAttendance(report: MeetingReport) {
 }
 
 function savePolls(report: MeetingReport) {
-  downloadCsv(`Polling ${report.topic} ${fileStamp(report.startedAt)}.csv`, [
-    ["Polling", "Nama", "Pertanyaan", "Jawaban"],
+  downloadCsv(`${t("Polling {topic} {date}", { topic: report.topic, date: fileStamp(report.startedAt) })}.csv`, [
+    [t("Polling||satuan"), t("Nama"), t("Pertanyaan"), t("Jawaban")],
     ...report.polls.flatMap((poll) =>
       poll.responses.flatMap((response) =>
         poll.questions.map((question) => {
           const answer = response.answers[question.id];
           const text = Array.isArray(answer) ? answer.map((i) => question.options[i]).join("; ") : answer;
-          return [poll.title, response.name, question.text, text ?? ""];
+          return [poll.title, translate(response.name), question.text, text ?? ""];
         }),
       ),
     ),
@@ -54,15 +55,15 @@ export function ReportDialog({ meeting, onClose }: { meeting: OwnedMeetingView; 
   }, [meeting.code]);
 
   return (
-    <Modal title={`Laporan ${meeting.topic}`} size="lg" onClose={onClose}>
+    <Modal title={t("Laporan {topic}", { topic: meeting.topic })} size="lg" onClose={onClose}>
       {error && (
         <p role="alert" className="text-sm text-danger">
           {error}
         </p>
       )}
-      {!error && !reports && <p className="text-sm text-muted">Memuat…</p>}
+      {!error && !reports && <p className="text-sm text-muted">{t("Memuat…")}</p>}
       {reports?.length === 0 && (
-        <p className="text-sm text-muted">Laporan muncul di sini setelah rapat berakhir.</p>
+        <p className="text-sm text-muted">{t("Laporan muncul di sini setelah rapat berakhir.")}</p>
       )}
       <ul className="flex flex-col gap-6">
         {reports?.map((report) => (
@@ -71,24 +72,25 @@ export function ReportDialog({ meeting, onClose }: { meeting: OwnedMeetingView; 
               <p className="mr-auto text-sm font-medium">
                 {formatDateTime(report.startedAt)}
                 <span className="block font-normal text-muted">
-                  {minutes(report.startedAt, report.endedAt)} menit, {report.attendance.length} kehadiran
+                  {t("{count} menit", { count: minutes(report.startedAt, report.endedAt) })},{" "}
+                  {t("{count} kehadiran", { count: report.attendance.length })}
                 </span>
               </p>
               <Button variant="quiet" className="h-9" onClick={() => saveAttendance(report)}>
-                Unduh kehadiran
+                {t("Unduh kehadiran")}
               </Button>
               {report.polls.length > 0 && (
                 <Button variant="quiet" className="h-9" onClick={() => savePolls(report)}>
-                  Unduh polling
+                  {t("Unduh polling")}
                 </Button>
               )}
             </div>
             <table className="w-full text-left text-sm">
               <thead className="text-xs text-muted">
                 <tr>
-                  <th className="py-1 font-normal">Nama</th>
-                  <th className="font-normal">Masuk</th>
-                  <th className="font-normal">Keluar</th>
+                  <th className="py-1 font-normal">{t("Nama")}</th>
+                  <th className="font-normal">{t("Masuk||waktu")}</th>
+                  <th className="font-normal">{t("Keluar||waktu")}</th>
                 </tr>
               </thead>
               <tbody>

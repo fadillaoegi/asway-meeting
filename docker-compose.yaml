@@ -1,4 +1,4 @@
-# Mesin perekam untuk rekaman cloud dan live streaming. Dijalankan oleh `npm run dev:cloud`.
+# Mesin perekam untuk rekaman cloud dan live streaming. Dijalankan oleh `pnpm run dev:cloud`.
 # Kuncinya sama dengan livekit.dev.yaml, jadi hanya untuk pengembangan lokal.
 name: asway-meeting
 

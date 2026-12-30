@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "concurrently -k -n app,media -c cyan,gray \"npm:dev:app\" \"npm:dev:media\"",
+    "dev": "concurrently -k -n app,media -c cyan,gray \"pnpm:dev:app\" \"pnpm:dev:media\"",
     "dev:cloud": "sh scripts/dev-cloud.sh",
     "dev:app": "tsx --env-file-if-exists=.env.local server.ts",
     "dev:media": "livekit-server --config livekit.dev.yaml",

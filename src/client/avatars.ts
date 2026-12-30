@@ -1,8 +1,10 @@
+import { msg } from "@/client/i18n";
+
 export type AvatarKind = "cat" | "fox" | "panda" | "robot";
 
 export const AVATARS: Record<AvatarKind, string> = {
-  cat: "Kucing",
-  fox: "Rubah",
+  cat: msg("Kucing"),
+  fox: msg("Rubah"),
   panda: "Panda",
   robot: "Robot",
 };
@@ -139,7 +141,15 @@ const LOOKS: Record<AvatarKind, Look> = {
   },
 };
 
-export function drawAvatar(context: Context, kind: AvatarKind, pose: Pose, width: number, height: number) {
+/** `picture` menggantikan latar bawaan avatar dan memenuhi seluruh gambar. */
+export function drawAvatar(
+  context: Context,
+  kind: AvatarKind,
+  pose: Pose,
+  width: number,
+  height: number,
+  picture?: { source: CanvasImageSource; width: number; height: number } | null,
+) {
   const look = LOOKS[kind];
   const isRobot = kind === "robot";
   context.save();
@@ -148,6 +158,11 @@ export function drawAvatar(context: Context, kind: AvatarKind, pose: Pose, width
   backdrop.addColorStop(1, look.backdrop[1]);
   context.fillStyle = backdrop;
   context.fillRect(0, 0, width, height);
+  if (picture) {
+    const scale = Math.max(width / picture.width, height / picture.height);
+    const [w, h] = [picture.width * scale, picture.height * scale];
+    context.drawImage(picture.source, (width - w) / 2, (height - h) / 2, w, h);
+  }
 
   // Selanjutnya satu satuan = setengah tinggi kepala, dan titik nol di tengah kepala.
   const unit = pose.size * height * 0.52;

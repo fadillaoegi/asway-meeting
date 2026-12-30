@@ -10,6 +10,7 @@ import {
   VideoQuality,
 } from "livekit-client";
 import type { MediaCredentials } from "@/contracts";
+import { t } from "@/client/i18n";
 import { type Preferences, usePreferences } from "@/client/preferences";
 import {
   audioConstraints,
@@ -18,7 +19,7 @@ import {
   videoResolution,
 } from "./capture";
 import { createEncryption } from "./e2ee";
-import { AVATAR_PROCESSOR, createVideoProcessor } from "./video-effects";
+import { applyEffects, createVideoProcessor, processorOn, sameEffects } from "./video-effects";
 
 export type TrackKind = "cam" | "share";
 
@@ -216,7 +217,7 @@ export class MediaRoom {
   /** Kamera sedang mengirim avatar sebagai ganti gambar orangnya. */
   get avatarOn() {
     const cam = this.room.localParticipant.getTrackPublication(Track.Source.Camera)?.videoTrack;
-    return this.camOn && (cam as LocalVideoTrack | undefined)?.getProcessor()?.name === AVATAR_PROCESSOR;
+    return this.camOn && !!processorOn(cam as LocalVideoTrack | undefined)?.effects.avatar;
   }
 
   async setMic(on: boolean) {
@@ -236,11 +237,13 @@ export class MediaRoom {
   }
 
   async setCam(on: boolean) {
-    const preferences = usePreferences.getState();
     await this.whileCurrent(async (room) => {
+      // Efek yang baru dipilih harus terpasang dulu sebelum kameranya terlihat.
+      if (on) await this.preferenceQueue;
+      const preferences = usePreferences.getState();
       const existing = room.localParticipant.getTrackPublication(Track.Source.Camera);
       // Efek dipasang sejak track dibuat, jadi gambar asli tidak sempat terkirim.
-      const processor = on && !existing ? await createVideoProcessor(preferences.effect) : undefined;
+      const processor = on && !existing ? await createVideoProcessor(preferences) : undefined;
       if (room !== this.room) return;
       await room.localParticipant.setCameraEnabled(on, {
         deviceId: preferences.camId || undefined,
@@ -283,10 +286,11 @@ export class MediaRoom {
         resolution: videoResolution(next),
       });
     }
-    if (cam && next.effect !== previous.effect) {
-      const processor = await createVideoProcessor(next.effect);
-      if (processor) await cam.setProcessor(processor);
-      else await cam.stopProcessor();
+    if (cam && !sameEffects(next, previous)) {
+      // Kamera yang mati dibuat ulang saat dinyalakan lagi, lengkap dengan efek barunya.
+      if (cam.isMuted) await local.unpublishTrack(cam);
+      // Pilihan terakhir, supaya mengklik beberapa latar berturut-turut tidak memuat semuanya.
+      else await applyEffects(cam, usePreferences.getState());
       this.handlers.onChange();
     }
   }
@@ -369,7 +373,7 @@ export class MediaRoom {
     await new Promise<void>((resolve, reject) => {
       const timer = setTimeout(() => {
         local.off(ParticipantEvent.ParticipantPermissionsChanged, check);
-        reject(new Error("Media server tidak memberi izin share screen."));
+        reject(new Error(t("Media server tidak memberi izin share screen.")));
       }, PERMISSION_TIMEOUT_MS);
       const check = () => {
         if (!allowed()) return;

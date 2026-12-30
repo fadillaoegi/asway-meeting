@@ -42,6 +42,8 @@ export interface Participant {
   cam: boolean;
   /** Kameranya mengirim avatar, bukan gambar orang. */
   avatar: boolean;
+  /** Foto profil, tampil saat kameranya mati. Hanya ada selama rapat; `id` berganti tiap kali fotonya diganti. */
+  photo: { id: string; jpeg: string } | null;
   /** Izin perorangan saat peserta umumnya dilarang unmute / menyalakan video. */
   micGranted: boolean;
   camGranted: boolean;
@@ -70,6 +72,7 @@ export interface SessionSettings {
   allowRename: boolean;
   allowReactions: boolean;
   allowAnnotate: boolean;
+  allowPhotos: boolean;
   captions: boolean;
   chat: ChatPolicy;
   shareWho: "hosts" | "all";

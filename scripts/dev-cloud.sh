@@ -8,4 +8,4 @@ trap 'docker compose down' EXIT
 # Tanpa ini, Ctrl+C mematikan skrip sebelum container sempat dihentikan.
 trap : INT TERM
 docker compose up -d || exit 1
-CLOUD_RECORDING=1 npx concurrently -k -n app,media -c cyan,gray "npm:dev:app" "npm:dev:media:cloud"
+CLOUD_RECORDING=1 pnpm exec concurrently -k -n app,media -c cyan,gray "pnpm:dev:app" "pnpm:dev:media:cloud"

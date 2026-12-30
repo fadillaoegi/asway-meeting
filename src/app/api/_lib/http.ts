@@ -15,7 +15,7 @@ const STATUS: Record<DomainErrorCode, number> = {
 
 export function container() {
   const instance = registeredContainer();
-  if (!instance) throw new Error("Jalankan aplikasi lewat server.ts (npm run dev / npm start).");
+  if (!instance) throw new Error("Jalankan aplikasi lewat server.ts (pnpm run dev / pnpm start).");
   return instance;
 }
 

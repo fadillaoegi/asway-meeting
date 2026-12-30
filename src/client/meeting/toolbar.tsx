@@ -21,6 +21,7 @@ import {
 import type { ComponentProps, ReactNode } from "react";
 import type { Feedback, SessionSettings } from "@/contracts";
 import { useDevices } from "@/client/hooks";
+import { msg, t, translate } from "@/client/i18n";
 import { usePreferences } from "@/client/preferences";
 import { cx, MenuDivider, MenuItem, MenuLabel, Popover } from "@/client/ui";
 import { CaptionsMenu } from "./captions";
@@ -114,14 +115,14 @@ export function Toolbar() {
           label={mic ? "Mute" : "Unmute"}
           onClick={() => void controller.toggleMic()}
         />
-        <Caret label="Opsi audio">{(close) => <AudioMenu close={close} />}</Caret>
+        <Caret label={t("Opsi audio")}>{(close) => <AudioMenu close={close} />}</Caret>
         <ToolButton
           icon={cam ? <Video /> : <VideoOff />}
           tone={cam ? undefined : "off"}
           label={cam ? "Stop Video" : "Start Video"}
           onClick={() => void controller.toggleCam()}
         />
-        <Caret label="Opsi video">{(close) => <VideoMenu close={close} />}</Caret>
+        <Caret label={t("Opsi video")}>{(close) => <VideoMenu close={close} />}</Caret>
       </div>
 
       <div className="flex min-w-0 overflow-x-auto">
@@ -144,10 +145,10 @@ export function Toolbar() {
           label="Share Screen"
           tone={me.share ? "active" : undefined}
           disabled={shareBlocked}
-          title={shareBlocked ? "Host membatasi share screen" : undefined}
+          title={shareBlocked ? t("Host membatasi share screen") : undefined}
           onClick={() => show({ kind: "share" })}
         />
-        {me.isPrivileged && <Caret label="Opsi share screen">{() => <ShareOptions />}</Caret>}
+        {me.isPrivileged && <Caret label={t("Opsi share screen")}>{() => <ShareOptions />}</Caret>}
         {/* Di layar sempit, keempatnya pindah ke menu Lainnya. */}
         <div className="flex max-xl:hidden">
           {record.hasMenu ? (
@@ -205,52 +206,52 @@ export function Toolbar() {
             {(close) => <HostTools close={close} show={show} />}
           </Popover>
         )}
-        <Popover trigger={(props) => <ToolButton {...props} icon={<MoreHorizontal />} label="Lainnya" />}>
+        <Popover trigger={(props) => <ToolButton {...props} icon={<MoreHorizontal />} label={t("Lainnya")} />}>
           {(close) => (
             <>
               <div className="xl:hidden">
                 {record.hasMenu ? (
                   <RecordMenu close={close} />
                 ) : (
-                  <MenuItem onClick={() => (close(), void controller.startRecording())}>Rekam rapat</MenuItem>
+                  <MenuItem onClick={() => (close(), void controller.startRecording())}>{t("Rekam rapat")}</MenuItem>
                 )}
                 {canBreakout && (
                   <MenuItem onClick={() => (close(), show({ kind: "breakout" }))}>Breakout rooms</MenuItem>
                 )}
-                {canPoll && <MenuItem onClick={() => (close(), openPolls())}>Polling dan kuis</MenuItem>}
+                {canPoll && <MenuItem onClick={() => (close(), openPolls())}>{t("Polling dan kuis")}</MenuItem>}
                 <details>
-                  <summary className="rounded-lg px-3 py-2 hover:bg-white/10">Live caption</summary>
+                  <summary className="rounded-lg px-3 py-2 hover:bg-white/10">{t("Live caption")}</summary>
                   <CaptionsMenu close={close} />
                 </details>
                 {view.interpretation.active && (
                   <details>
-                    <summary className="rounded-lg px-3 py-2 hover:bg-white/10">Interpretasi bahasa</summary>
+                    <summary className="rounded-lg px-3 py-2 hover:bg-white/10">{t("Interpretasi bahasa")}</summary>
                     <InterpretationMenu />
                   </details>
                 )}
                 <MenuDivider />
               </div>
               {me.isHost && view.cloud && !view.stream && (
-                <MenuItem onClick={() => (close(), show({ kind: "stream" }))}>Siarkan langsung</MenuItem>
+                <MenuItem onClick={() => (close(), show({ kind: "stream" }))}>{t("Siarkan langsung")}</MenuItem>
               )}
               {me.isPrivileged && view.stream && (
                 <MenuItem danger onClick={() => (close(), void controller.send({ name: "stream_stop" }))}>
-                  Hentikan siaran langsung
+                  {t("Hentikan siaran langsung")}
                 </MenuItem>
               )}
               {me.isPrivileged && (
                 <MenuItem onClick={() => (close(), show({ kind: "interpretation" }))}>
-                  Atur interpretasi bahasa
+                  {t("Atur interpretasi bahasa")}
                 </MenuItem>
               )}
               <MenuItem onClick={() => (close(), show({ kind: "settings", tab: "effects" }))}>
-                Latar dan efek
+                {t("Latar dan efek")}
               </MenuItem>
               <MenuItem onClick={() => (close(), show({ kind: "settings", tab: "general" }))}>
-                Pengaturan dan pintasan
+                {t("Pengaturan dan pintasan")}
               </MenuItem>
-              <MenuItem onClick={() => (close(), show({ kind: "info" }))}>Info rapat dan undangan</MenuItem>
-              <MenuItem onClick={() => (close(), show({ kind: "report" }))}>Laporkan masalah</MenuItem>
+              <MenuItem onClick={() => (close(), show({ kind: "info" }))}>{t("Info rapat dan undangan")}</MenuItem>
+              <MenuItem onClick={() => (close(), show({ kind: "report" }))}>{t("Laporkan masalah")}</MenuItem>
             </>
           )}
         </Popover>
@@ -268,7 +269,7 @@ function AudioMenu({ close }: { close(): void }) {
   const list = (devices: MediaDeviceInfo[], current: string, choose: (id: string) => void) => (
     <>
       <MenuItem checked={!devices.some((d) => d.deviceId === current)} onClick={() => choose("")}>
-        Bawaan sistem
+        {t("Bawaan sistem")}
       </MenuItem>
       {devices
         .filter((d) => d.deviceId !== "default")
@@ -281,13 +282,13 @@ function AudioMenu({ close }: { close(): void }) {
   );
   return (
     <>
-      <MenuLabel>Mikrofon</MenuLabel>
+      <MenuLabel>{t("Mikrofon")}</MenuLabel>
       {list(mics, p.micId, (micId) => p.set({ micId }))}
       <MenuLabel>Speaker</MenuLabel>
       {list(speakers, p.speakerId, (speakerId) => p.set({ speakerId }))}
       <MenuDivider />
       <MenuItem checked={p.originalSound} onClick={() => p.set({ originalSound: !p.originalSound })}>
-        Original sound untuk musisi
+        {t("Original sound untuk musisi")}
       </MenuItem>
       <MenuItem
         onClick={() => {
@@ -295,7 +296,7 @@ function AudioMenu({ close }: { close(): void }) {
           controller.store.setState({ dialog: { kind: "settings", tab: "audio" } });
         }}
       >
-        Pengaturan audio dan tes speaker
+        {t("Pengaturan audio dan tes speaker")}
       </MenuItem>
     </>
   );
@@ -311,7 +312,7 @@ function VideoMenu({ close }: { close(): void }) {
   };
   return (
     <>
-      <MenuLabel>Kamera</MenuLabel>
+      <MenuLabel>{t("Kamera")}</MenuLabel>
       {cams.map((d, index) => (
         <MenuItem
           key={d.deviceId}
@@ -323,13 +324,13 @@ function VideoMenu({ close }: { close(): void }) {
       ))}
       <MenuDivider />
       <MenuItem
-        checked={p.effect.kind === "blur"}
-        onClick={() => p.set({ effect: p.effect.kind === "blur" ? { kind: "none" } : { kind: "blur" } })}
+        checked={p.background.kind === "blur"}
+        onClick={() => p.set({ background: { kind: p.background.kind === "blur" ? "none" : "blur" } })}
       >
-        Blur latar
+        {t("Blur latar")}
       </MenuItem>
-      <MenuItem onClick={show("effects")}>Pilih latar dan filter</MenuItem>
-      <MenuItem onClick={show("video")}>Pengaturan video</MenuItem>
+      <MenuItem onClick={show("effects")}>{t("Pilih latar dan filter")}</MenuItem>
+      <MenuItem onClick={show("video")}>{t("Pengaturan video")}</MenuItem>
     </>
   );
 }
@@ -345,26 +346,26 @@ function ShareOptions() {
   const update = useUpdateSettings();
   return (
     <>
-      <MenuLabel>Berapa orang bisa share bersamaan</MenuLabel>
+      <MenuLabel>{t("Berapa orang bisa share bersamaan")}</MenuLabel>
       <MenuItem checked={settings.shareMode === "single"} onClick={() => update({ shareMode: "single" })}>
-        Satu orang
+        {t("Satu orang")}
       </MenuItem>
       <MenuItem checked={settings.shareMode === "multiple"} onClick={() => update({ shareMode: "multiple" })}>
-        Beberapa orang
+        {t("Beberapa orang")}
       </MenuItem>
-      <MenuLabel>Siapa yang bisa share</MenuLabel>
+      <MenuLabel>{t("Siapa yang bisa share")}</MenuLabel>
       <MenuItem checked={settings.shareWho === "hosts"} onClick={() => update({ shareWho: "hosts" })}>
-        Hanya host dan co-host
+        {t("Hanya host dan co-host")}
       </MenuItem>
       <MenuItem checked={settings.shareWho === "all"} onClick={() => update({ shareWho: "all" })}>
-        Semua peserta
+        {t("Semua peserta")}
       </MenuItem>
-      <MenuLabel>Siapa yang bisa mengambil alih share</MenuLabel>
+      <MenuLabel>{t("Siapa yang bisa mengambil alih share")}</MenuLabel>
       <MenuItem checked={settings.shareTakeover === "hosts"} onClick={() => update({ shareTakeover: "hosts" })}>
-        Hanya host dan co-host
+        {t("Hanya host dan co-host")}
       </MenuItem>
       <MenuItem checked={settings.shareTakeover === "all"} onClick={() => update({ shareTakeover: "all" })}>
-        Semua peserta
+        {t("Semua peserta")}
       </MenuItem>
     </>
   );
@@ -388,7 +389,7 @@ function ReactionsMenu({ close }: { close(): void }) {
               <button
                 key={emoji}
                 type="button"
-                aria-label={`Reaksi ${emoji}`}
+                aria-label={t("Reaksi {emoji}", { emoji })}
                 onClick={() => react(emoji)}
                 className="rounded-lg p-1.5 text-2xl hover:bg-white/10"
               >
@@ -397,7 +398,7 @@ function ReactionsMenu({ close }: { close(): void }) {
             ))}
           </div>
           <details>
-            <summary className="px-3 py-1 text-xs text-fog">Emoji lainnya</summary>
+            <summary className="px-3 py-1 text-xs text-fog">{t("Emoji lainnya")}</summary>
             <EmojiGrid onPick={react} />
           </details>
           <div className="grid grid-cols-4 gap-1">
@@ -413,13 +414,13 @@ function ReactionsMenu({ close }: { close(): void }) {
                 className="rounded-lg p-1.5 text-xs hover:bg-white/10 aria-pressed:bg-white/15"
               >
                 <span className="block text-lg">{icon}</span>
-                {label}
+                {translate(label)}
               </button>
             ))}
           </div>
         </>
       ) : (
-        <p className="px-3 py-2 text-fog">Host menonaktifkan reaksi.</p>
+        <p className="px-3 py-2 text-fog">{t("Host menonaktifkan reaksi.")}</p>
       )}
       <button
         type="button"
@@ -429,18 +430,19 @@ function ReactionsMenu({ close }: { close(): void }) {
         }}
         className="rounded-lg bg-white/10 py-2 hover:bg-white/20"
       >
-        ✋ {me.handRaisedAt ? "Turunkan tangan" : "Raise hand"}
+        ✋ {me.handRaisedAt ? t("Turunkan tangan") : "Raise hand"}
       </button>
     </div>
   );
 }
 
 const PERMISSIONS: { key: keyof SessionSettings; label: string }[] = [
-  { key: "allowUnmute", label: "Unmute sendiri" },
-  { key: "allowVideo", label: "Menyalakan video" },
-  { key: "allowRename", label: "Ganti nama" },
-  { key: "allowReactions", label: "Mengirim reaksi" },
-  { key: "allowAnnotate", label: "Anotasi di share" },
+  { key: "allowUnmute", label: msg("Unmute sendiri") },
+  { key: "allowVideo", label: msg("Menyalakan video") },
+  { key: "allowRename", label: msg("Ganti nama||izin") },
+  { key: "allowReactions", label: msg("Mengirim reaksi") },
+  { key: "allowAnnotate", label: msg("Anotasi di share") },
+  { key: "allowPhotos", label: msg("Menampilkan foto profil") },
 ];
 
 function HostTools({ close, show }: { close(): void; show(dialog: RoomDialog): void }) {
@@ -449,13 +451,13 @@ function HostTools({ close, show }: { close(): void; show(dialog: RoomDialog): v
   return (
     <>
       <MenuItem checked={settings.locked} onClick={() => update({ locked: !settings.locked })}>
-        Kunci rapat
+        {t("Kunci rapat")}
       </MenuItem>
       <MenuItem checked={settings.waitingRoom} onClick={() => update({ waitingRoom: !settings.waitingRoom })}>
         Waiting room
       </MenuItem>
       <MenuDivider />
-      <MenuLabel>Izinkan semua peserta</MenuLabel>
+      <MenuLabel>{t("Izinkan semua peserta")}</MenuLabel>
       <MenuItem
         checked={settings.shareWho === "all"}
         onClick={() => update({ shareWho: settings.shareWho === "all" ? "hosts" : "all" })}
@@ -470,12 +472,12 @@ function HostTools({ close, show }: { close(): void; show(dialog: RoomDialog): v
       </MenuItem>
       {PERMISSIONS.map(({ key, label }) => (
         <MenuItem key={key} checked={settings[key] === true} onClick={() => update({ [key]: !settings[key] })}>
-          {label}
+          {translate(label)}
         </MenuItem>
       ))}
       <MenuDivider />
       <MenuItem danger onClick={() => (close(), show({ kind: "suspend" }))}>
-        Suspend aktivitas peserta
+        {t("Suspend aktivitas peserta")}
       </MenuItem>
     </>
   );

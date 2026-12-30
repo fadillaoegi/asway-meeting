@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import type { ImmersiveScene } from "@/contracts";
 import { formatDuration } from "@/client/format";
 import { useNow } from "@/client/hooks";
+import { msg, t, translate } from "@/client/i18n";
 import { usePreferences } from "@/client/preferences";
 import { Button, cx, MenuDivider, MenuItem, MenuLabel, Modal, Popover } from "@/client/ui";
 import { BreakoutBar, BreakoutPrompts } from "./breakout";
@@ -58,15 +59,15 @@ const LAYOUTS: { value: Layout; label: string }[] = [
   { value: "gallery", label: "Gallery" },
 ];
 const SHARE_LAYOUTS: { value: ShareLayout; label: string }[] = [
-  { value: "standard", label: "Standar" },
+  { value: "standard", label: msg("Standar") },
   { value: "side-speaker", label: "Side-by-side: Speaker" },
   { value: "side-gallery", label: "Side-by-side: Gallery" },
 ];
 const SCENES: { value: ImmersiveScene; label: string }[] = [
-  { value: "none", label: "Nonaktif" },
+  { value: "none", label: msg("Nonaktif") },
   { value: "auditorium", label: "Auditorium" },
-  { value: "classroom", label: "Ruang kelas" },
-  { value: "cafe", label: "Kafe" },
+  { value: "classroom", label: msg("Ruang kelas") },
+  { value: "cafe", label: msg("Kafe") },
 ];
 
 const TOP_BUTTON = "inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs hover:bg-white/10 [&_svg]:size-4";
@@ -94,18 +95,20 @@ function TopBar() {
           <Info /> <span className="truncate">{topic}</span>
         </button>
         <ShieldCheck
-          aria-label={e2ee ? "Terenkripsi ujung ke ujung" : "Koneksi terenkripsi"}
+          aria-label={e2ee ? t("Terenkripsi ujung ke ujung") : t("Koneksi terenkripsi")}
           className="size-4 shrink-0 text-[#7fd6c8]"
         />
         {e2ee && <span className="shrink-0 text-xs text-[#7fd6c8]">E2EE</span>}
-        {settings.locked && <Lock aria-label="Rapat dikunci" className="size-4 shrink-0 text-[#f2c14b]" />}
+        {settings.locked && <Lock aria-label={t("Rapat dikunci")} className="size-4 shrink-0 text-[#f2c14b]" />}
         <RecordingIndicator />
         {audioSharer && (
           <span className="truncate text-xs text-fog">
-            {audioSharer.id === me.id ? "Anda" : audioSharer.name} berbagi suara komputer
+            {audioSharer.id === me.id
+              ? t("Anda berbagi suara komputer")
+              : t("{name} berbagi suara komputer", { name: audioSharer.name })}
             {audioSharer.id === me.id && (
               <button type="button" className="ml-2 underline" onClick={() => void controller.stopShare()}>
-                Hentikan
+                {t("Hentikan")}
               </button>
             )}
           </span>
@@ -131,7 +134,7 @@ function TopBar() {
                       checked={shareLayout === value}
                       onClick={() => (close(), controller.store.setState({ shareLayout: value }))}
                     >
-                      {label}
+                      {translate(label)}
                     </MenuItem>
                   ))
                 : LAYOUTS.map(({ value, label }) => (
@@ -140,18 +143,18 @@ function TopBar() {
                       checked={layout === value}
                       onClick={() => (close(), controller.store.setState({ layout: value, pinned: [] }))}
                     >
-                      {label}
+                      {translate(label)}
                     </MenuItem>
                   ))}
               {pinned.length > 0 && (
                 <MenuItem onClick={() => (close(), controller.store.setState({ pinned: [] }))}>
-                  Lepas semua pin
+                  {t("Lepas semua pin")}
                 </MenuItem>
               )}
               {me.isPrivileged && (
                 <>
                   <MenuDivider />
-                  <MenuLabel>Immersive view untuk semua</MenuLabel>
+                  <MenuLabel>{t("Immersive view untuk semua")}</MenuLabel>
                   {SCENES.map(({ value, label }) => (
                     <MenuItem
                       key={value}
@@ -161,13 +164,13 @@ function TopBar() {
                         void controller.send({ name: "update_settings", changes: { immersive: value } });
                       }}
                     >
-                      {label}
+                      {translate(label)}
                     </MenuItem>
                   ))}
                 </>
               )}
               <MenuDivider />
-              <MenuItem onClick={() => (close(), toggleFullscreen())}>Layar penuh</MenuItem>
+              <MenuItem onClick={() => (close(), toggleFullscreen())}>{t("Layar penuh")}</MenuItem>
             </>
           )}
         </Popover>
@@ -190,7 +193,7 @@ function Timer() {
   const ending = remaining !== null && remaining < 10 * 60_000;
   return (
     <span className={cx("px-2 text-xs tabular-nums", ending ? "text-[#f2c14b]" : "text-fog")}>
-      {ending ? `Sisa ${formatDuration(remaining)}` : formatDuration(now - liveSince)}
+      {ending ? t("Sisa {time}", { time: formatDuration(remaining) }) : formatDuration(now - liveSince)}
     </span>
   );
 }
@@ -217,11 +220,11 @@ function PictureInPictureButton() {
         className={TOP_BUTTON}
         onClick={() => {
           if (document.pictureInPictureElement) void document.exitPictureInPicture();
-          else if (!active) controller.toast("Belum ada video untuk ditampilkan");
+          else if (!active) controller.toast(t("Belum ada video untuk ditampilkan"));
           else {
             ref.current
               ?.requestPictureInPicture()
-              .catch(() => controller.toast("Picture-in-picture tidak tersedia", "error"));
+              .catch(() => controller.toast(t("Picture-in-picture tidak tersedia"), "error"));
           }
         }}
       >
@@ -238,20 +241,22 @@ function Prompt() {
   const mic = prompt === "unmute";
   return (
     <Modal
-      title={mic ? "Host meminta Anda unmute" : "Host meminta Anda menyalakan video"}
+      title={mic ? t("Host meminta Anda unmute") : t("Host meminta Anda menyalakan video")}
       size="sm"
       onClose={() => controller.answerPrompt(false)}
       footer={
         <>
           <Button variant="quiet" onClick={() => controller.answerPrompt(false)}>
-            {mic ? "Tetap mute" : "Nanti saja"}
+            {mic ? t("Tetap mute") : t("Nanti saja")}
           </Button>
           <Button onClick={() => controller.answerPrompt(true)}>{mic ? "Unmute" : "Start Video"}</Button>
         </>
       }
     >
       <p className="text-sm text-muted">
-        {mic ? "Mikrofon" : "Kamera"} Anda baru menyala setelah Anda menyetujuinya.
+        {mic
+          ? t("Mikrofon Anda baru menyala setelah Anda menyetujuinya.")
+          : t("Kamera Anda baru menyala setelah Anda menyetujuinya.")}
       </p>
     </Modal>
   );
@@ -271,14 +276,14 @@ function Notices() {
     <div className={cx("pointer-events-none fixed inset-x-0", barShown ? "top-28" : "top-14", "z-30 flex flex-col items-center gap-2 px-4 text-sm")}>
       {reconnecting && (
         <p role="status" className="rounded-lg bg-[#f2c14b] px-4 py-2 text-ink">
-          Koneksi terputus. Menyambung ulang…
+          {t("Koneksi terputus. Menyambung ulang…")}
         </p>
       )}
       {undecryptable && (
         <p role="alert" className="pointer-events-auto flex items-center gap-3 rounded-lg bg-danger px-4 py-2">
-          Ada video atau suara yang tidak bisa dibuka. Cocokkan kunci enkripsinya dengan host.
+          {t("Ada video atau suara yang tidak bisa dibuka. Cocokkan kunci enkripsinya dengan host.")}
           <button type="button" className="underline" onClick={() => controller.store.setState({ undecryptable: false })}>
-            Tutup
+            {t("Tutup")}
           </button>
         </p>
       )}
@@ -288,7 +293,7 @@ function Notices() {
           onClick={() => void controller.media.unblockAudio()}
           className="pointer-events-auto rounded-lg bg-brand px-4 py-2 font-medium"
         >
-          Klik untuk menyalakan suara rapat
+          {t("Klik untuk menyalakan suara rapat")}
         </button>
       )}
       <div role="status" className="flex flex-col items-center gap-2">

@@ -1,4 +1,5 @@
 import { ExternalE2EEKeyProvider, isE2EESupported, type RoomOptions } from "livekit-client";
+import { t } from "@/client/i18n";
 
 /**
  * Kunci enkripsi ujung ke ujung. Dibuat di browser dan dibagikan lewat bagian `#` pada link, yang
@@ -47,7 +48,7 @@ export async function securityCode(key: string): Promise<string> {
 
 export async function createEncryption(key: string) {
   if (!isE2EESupported()) {
-    throw new Error("Browser ini belum mendukung rapat terenkripsi ujung ke ujung.");
+    throw new Error(t("Browser ini belum mendukung rapat terenkripsi ujung ke ujung."));
   }
   const keyProvider = new ExternalE2EEKeyProvider();
   await keyProvider.setKey(key);

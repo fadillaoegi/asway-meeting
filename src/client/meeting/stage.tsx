@@ -4,6 +4,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type CSSProperties, useRef, useState } from "react";
 import type { ImmersiveScene, ParticipantView } from "@/contracts";
 import { useElementSize } from "@/client/hooks";
+import { t } from "@/client/i18n";
 import { usePreferences } from "@/client/preferences";
 import { cx } from "@/client/ui";
 import { useMeeting, useView } from "./context";
@@ -141,7 +142,7 @@ function PageButton({
   return (
     <button
       type="button"
-      aria-label={side === "left" ? "Halaman sebelumnya" : "Halaman berikutnya"}
+      aria-label={side === "left" ? t("Halaman sebelumnya") : t("Halaman berikutnya")}
       disabled={disabled}
       onClick={onClick}
       className={cx(

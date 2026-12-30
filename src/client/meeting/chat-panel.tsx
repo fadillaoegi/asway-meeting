@@ -5,24 +5,25 @@ import { type KeyboardEvent, useEffect, useRef, useState } from "react";
 import type { ChatMessage, ChatPolicy } from "@/contracts";
 import { downloadText, formatSize, formatTime } from "@/client/format";
 import { meetingsApi } from "@/client/gateways/meetings-api";
+import { msg, t, translate } from "@/client/i18n";
 import { cx, MenuDivider, MenuItem, MenuLabel, Popover } from "@/client/ui";
 import { useController, useMe, useMeeting, useView } from "./context";
 import { errorText } from "./controller";
 import { EmojiGrid } from "./emoji";
 
 const POLICIES: { value: ChatPolicy; label: string }[] = [
-  { value: "none", label: "Tidak ada" },
-  { value: "hosts", label: "Hanya host dan co-host" },
-  { value: "everyone", label: "Semua orang" },
-  { value: "direct", label: "Semua orang, termasuk chat langsung" },
+  { value: "none", label: msg("Tidak ada") },
+  { value: "hosts", label: msg("Hanya host dan co-host") },
+  { value: "everyone", label: msg("Semua orang") },
+  { value: "direct", label: msg("Semua orang, termasuk chat langsung") },
 ];
 
 const ICON = "rounded-lg p-1.5 text-fog hover:bg-white/10 hover:text-white [&_svg]:size-4";
 
 function recipientLabel(message: ChatMessage, selfId: string): string {
-  if (message.to.kind === "everyone") return "semua orang";
-  if (message.to.kind === "hosts") return "host dan co-host";
-  return message.to.id === selfId ? "Anda" : message.to.name;
+  if (message.to.kind === "everyone") return t("semua orang");
+  if (message.to.kind === "hosts") return t("host dan co-host");
+  return message.to.id === selfId ? t("Anda||objek") : message.to.name;
 }
 
 export function ChatPanel() {
@@ -43,7 +44,12 @@ export function ChatPanel() {
       .filter((m) => !m.deleted)
       .map(
         (m) =>
-          `${formatTime(m.sentAt)} Dari ${m.fromName} ke ${recipientLabel(m, me.id)}: ${m.text}${m.file ? ` [${m.file.name}]` : ""}`,
+          t("{time} Dari {from} ke {to}: {text}", {
+            time: formatTime(m.sentAt),
+            from: m.fromName,
+            to: recipientLabel(m, me.id),
+            text: m.text + (m.file ? ` [${m.file.name}]` : ""),
+          }),
       );
     downloadText(`chat-${view.code}.txt`, "text/plain", lines.join("\n"));
   }
@@ -56,7 +62,7 @@ export function ChatPanel() {
           <Popover
             align="end"
             trigger={(props) => (
-              <button type="button" {...props} aria-label="Opsi chat" className={ICON}>
+              <button type="button" {...props} aria-label={t("Opsi chat")} className={ICON}>
                 <MoreHorizontal />
               </button>
             )}
@@ -64,12 +70,12 @@ export function ChatPanel() {
             {(close) => (
               <>
                 <MenuItem disabled={chat.length === 0} onClick={() => (close(), save())}>
-                  <Download className="size-4" /> Simpan chat
+                  <Download className="size-4" /> {t("Simpan chat")}
                 </MenuItem>
                 {me.isPrivileged && (
                   <>
                     <MenuDivider />
-                    <MenuLabel>Peserta boleh mengirim chat ke</MenuLabel>
+                    <MenuLabel>{t("Peserta boleh mengirim chat ke")}</MenuLabel>
                     {POLICIES.map(({ value, label }) => (
                       <MenuItem
                         key={value}
@@ -79,7 +85,7 @@ export function ChatPanel() {
                           void controller.send({ name: "update_settings", changes: { chat: value } });
                         }}
                       >
-                        {label}
+                        {translate(label)}
                       </MenuItem>
                     ))}
                   </>
@@ -87,7 +93,7 @@ export function ChatPanel() {
               </>
             )}
           </Popover>
-          <button type="button" aria-label="Tutup chat" className={ICON} onClick={controller.toggleChat}>
+          <button type="button" aria-label={t("Tutup chat")} className={ICON} onClick={controller.toggleChat}>
             <X />
           </button>
         </span>
@@ -96,7 +102,7 @@ export function ChatPanel() {
       <div ref={list} className="min-h-0 flex-1 space-y-4 overflow-y-auto px-4 py-2" aria-live="polite">
         {chat.length === 0 && (
           <p className="pt-8 text-center text-sm text-fog">
-            Belum ada pesan. Pesan sebelum Anda masuk tidak ditampilkan.
+            {t("Belum ada pesan. Pesan sebelum Anda masuk tidak ditampilkan.")}
           </p>
         )}
         {chat.map((message) => (
@@ -134,24 +140,24 @@ function Message({ message, onReply, onEdit }: { message: ChatMessage; onReply()
   return (
     <article data-testid="chat-message" className="group relative text-sm">
       <p className="mb-1 text-xs text-fog">
-        <span className="font-medium text-white">{mine ? "Anda" : message.fromName}</span> ke{" "}
-        {recipientLabel(message, me.id)} {direct && <span className="text-[#ff9a9d]">(pesan langsung)</span>}
+        <span className="font-medium text-white">{mine ? t("Anda") : message.fromName}</span>{" "}
+        {t("ke {name}", { name: recipientLabel(message, me.id) })} {direct && <span className="text-[#ff9a9d]">{t("(pesan langsung)")}</span>}
         <time className="ml-2">{formatTime(message.sentAt)}</time>
       </p>
       {message.deleted ? (
-        <p className="text-fog italic">Pesan dihapus</p>
+        <p className="text-fog italic">{t("Pesan dihapus")}</p>
       ) : (
         <div className="w-fit max-w-full rounded-lg bg-tile px-3 py-2">
           {message.replyTo && (
             <p className="mb-1.5 rounded bg-white/5 px-2 py-1 text-xs text-fog">
               <span className="block font-medium">{message.replyTo.fromName}</span>
-              <span className="line-clamp-2">{message.replyTo.text || "Lampiran"}</span>
+              <span className="line-clamp-2">{message.replyTo.text || t("Lampiran")}</span>
             </p>
           )}
           {message.text && (
             <p className="break-words whitespace-pre-wrap">
               <Linkified text={message.text} />
-              {message.editedAt && <span className="ml-1 text-xs text-fog">(diubah)</span>}
+              {message.editedAt && <span className="ml-1 text-xs text-fog">{t("(diubah)")}</span>}
             </p>
           )}
           {message.file && (
@@ -187,28 +193,28 @@ function Message({ message, onReply, onEdit }: { message: ChatMessage; onReply()
           <Popover
             align="end"
             trigger={(props) => (
-              <button type="button" {...props} aria-label="Beri reaksi" className={ICON}>
+              <button type="button" {...props} aria-label={t("Beri reaksi")} className={ICON}>
                 <Smile />
               </button>
             )}
           >
             {(close) => <EmojiGrid onPick={(emoji) => (close(), react(emoji))} />}
           </Popover>
-          <button type="button" aria-label="Balas" className={ICON} onClick={onReply}>
+          <button type="button" aria-label={t("Balas")} className={ICON} onClick={onReply}>
             <Reply />
           </button>
           {(mine || canDelete) && (
             <Popover
               align="end"
               trigger={(props) => (
-                <button type="button" {...props} aria-label="Opsi pesan" className={ICON}>
+                <button type="button" {...props} aria-label={t("Opsi pesan")} className={ICON}>
                   <MoreHorizontal />
                 </button>
               )}
             >
               {(close) => (
                 <>
-                  {mine && message.text && <MenuItem onClick={() => (close(), onEdit())}>Ubah</MenuItem>}
+                  {mine && message.text && <MenuItem onClick={() => (close(), onEdit())}>{t("Ubah")}</MenuItem>}
                   {canDelete && (
                     <MenuItem
                       danger
@@ -217,7 +223,7 @@ function Message({ message, onReply, onEdit }: { message: ChatMessage; onReply()
                         void controller.send({ name: "chat_delete", messageId: message.id });
                       }}
                     >
-                      Hapus
+                      {t("Hapus")}
                     </MenuItem>
                   )}
                 </>
@@ -264,8 +270,8 @@ function Composer({
     (p) => p.id !== me.id && (policy === "direct" || p.role !== "participant"),
   );
   const options = [
-    ...(policy === "everyone" || policy === "direct" ? [{ value: "everyone", label: "Semua orang" }] : []),
-    { value: "hosts", label: "Host dan co-host" },
+    ...(policy === "everyone" || policy === "direct" ? [{ value: "everyone", label: t("Semua orang") }] : []),
+    { value: "hosts", label: t("Host dan co-host") },
     ...people.map((p) => ({ value: p.id, label: p.name })),
   ];
   // Penerima yang dipilih bisa sudah keluar, atau tidak lagi diizinkan host.
@@ -276,7 +282,7 @@ function Composer({
   }, [editing, replyTo]);
 
   if (policy === "none") {
-    return <p className="border-t border-edge p-4 text-center text-sm text-fog">Host menonaktifkan chat.</p>;
+    return <p className="border-t border-edge p-4 text-center text-sm text-fog">{t("Host menonaktifkan chat.")}</p>;
   }
 
   async function submit(fileId?: string) {
@@ -320,17 +326,17 @@ function Composer({
     <div className="shrink-0 border-t border-edge p-3">
       {(editing || replyTo) && (
         <p className="mb-2 flex items-center justify-between rounded-lg bg-tile px-3 py-1.5 text-xs text-fog">
-          {editing ? "Mengubah pesan" : `Membalas ${replyTo!.fromName}`}
-          <button type="button" aria-label="Batal" onClick={onDone}>
+          {editing ? t("Mengubah pesan") : t("Membalas {name}", { name: replyTo!.fromName })}
+          <button type="button" aria-label={t("Batal")} onClick={onDone}>
             <X className="size-3.5" />
           </button>
         </p>
       )}
       {!editing && (
         <label className="mb-2 flex items-center gap-2 text-xs text-fog">
-          Ke
+          {t("Ke")}
           <select
-            aria-label="Penerima chat"
+            aria-label={t("Penerima chat")}
             value={to}
             onChange={(e) => controller.store.setState({ chatTo: e.target.value })}
             className="min-w-0 flex-1 rounded-md border border-edge bg-tile px-2 py-1 text-white"
@@ -346,19 +352,19 @@ function Composer({
       <div className="rounded-lg border border-edge bg-tile focus-within:border-fog">
         <textarea
           ref={input}
-          aria-label="Tulis pesan"
+          aria-label={t("Tulis pesan")}
           rows={2}
           maxLength={4000}
           value={text}
           onChange={(e) => setText(e.target.value)}
           onKeyDown={onKeyDown}
-          placeholder={uploading ? "Mengunggah file…" : "Tulis pesan…"}
+          placeholder={uploading ? t("Mengunggah file…") : t("Tulis pesan…")}
           className="block w-full resize-none bg-transparent px-3 pt-2 text-sm outline-none placeholder:text-fog"
         />
         <div className="flex items-center gap-0.5 p-1">
-          <label className={cx(ICON, "cursor-pointer")} title="Kirim file">
+          <label className={cx(ICON, "cursor-pointer")} title={t("Kirim file")}>
             <Paperclip />
-            <span className="sr-only">Kirim file</span>
+            <span className="sr-only">{t("Kirim file")}</span>
             <input
               type="file"
               className="sr-only"
@@ -372,7 +378,7 @@ function Composer({
           </label>
           <Popover
             trigger={(props) => (
-              <button type="button" {...props} aria-label="Sisipkan emoji" className={ICON}>
+              <button type="button" {...props} aria-label={t("Sisipkan emoji")} className={ICON}>
                 <Smile />
               </button>
             )}
@@ -381,7 +387,7 @@ function Composer({
           </Popover>
           <button
             type="button"
-            aria-label="Kirim"
+            aria-label={t("Kirim")}
             disabled={!text.trim()}
             onClick={() => void submit()}
             className="ml-auto rounded-lg bg-brand p-1.5 disabled:opacity-40"

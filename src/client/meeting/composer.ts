@@ -1,5 +1,7 @@
 import type { ParticipantView } from "@/contracts";
 import type { MediaRoom } from "@/client/gateways/media-room";
+import { t } from "@/client/i18n";
+import { initials, nameColor, participantPhoto } from "@/client/photo";
 import { ASPECT, bestGrid, GAP } from "./grid";
 import { drawShapes } from "./shape-canvas";
 import type { MeetingStore } from "./store";
@@ -18,21 +20,27 @@ interface Box {
 /** Menyusun gambar rapat di kanvas; dipakai rekaman lokal maupun halaman perekam di server. */
 export class SceneComposer {
   private readonly videos = new Map<MediaStreamTrack, HTMLVideoElement>();
+  private readonly photos = new Map<string, HTMLImageElement>();
 
   constructor(
     private readonly context: CanvasRenderingContext2D | OffscreenCanvasRenderingContext2D,
     private readonly store: MeetingStore,
     private readonly media: MediaRoom,
+    private readonly emptyText = () => t("Semua peserta sedang di breakout room"),
   ) {}
 
-  /** Semua video yang harus tampil sudah punya gambar. */
+  /** Semua video dan foto yang harus tampil sudah punya gambar. */
   get ready() {
-    return [...this.videos.values()].every((video) => video.videoWidth > 0);
+    return (
+      [...this.videos.values()].every((video) => video.videoWidth > 0) &&
+      [...this.photos.values()].every((photo) => photo.complete)
+    );
   }
 
   release() {
     for (const video of this.videos.values()) video.srcObject = null;
     this.videos.clear();
+    this.photos.clear();
   }
 
   draw() {
@@ -67,7 +75,7 @@ export class SceneComposer {
       context.textAlign = "center";
       context.textBaseline = "middle";
       context.font = "24px sans-serif";
-      context.fillText("Semua peserta sedang di breakout room", WIDTH / 2, HEIGHT / 2);
+      context.fillText(this.emptyText(), WIDTH / 2, HEIGHT / 2);
     } else {
       const spotlight = people.filter((p) => view.spotlight.includes(p.id));
       const shown = (spotlight.length > 0 ? spotlight : people).slice(0, MAX_TILES);
@@ -106,21 +114,50 @@ export class SceneComposer {
       const [width, height] = [video.videoWidth * scale, video.videoHeight * scale];
       context.drawImage(video, box.x + (box.width - width) / 2, box.y + (box.height - height) / 2, width, height);
     } else {
+      this.portrait(p, box);
+    }
+    context.textAlign = "left";
+    context.font = "14px sans-serif";
+    const width = Math.min(context.measureText(p.name).width, box.width - 28);
+    context.fillStyle = "rgb(0 0 0 / 0.6)";
+    context.fillRect(box.x + 6, box.y + box.height - 28, width + 12, 22);
+    context.fillStyle = "#ffffff";
+    context.fillText(p.name, box.x + 12, box.y + box.height - 16, box.width - 28);
+    context.restore();
+  }
+
+  /** Foto profil atau inisial, seperti komponen Avatar di layar. */
+  private portrait(p: ParticipantView, box: Box) {
+    const { context } = this;
+    const radius = Math.min(box.height * 0.225, 80);
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    context.beginPath();
+    context.arc(x, y, radius, 0, 2 * Math.PI);
+    context.fillStyle = nameColor(p.name);
+    context.fill();
+    const photo = this.photo(participantPhoto(this.store.getState().view!.code, p.photo));
+    if (photo?.naturalWidth) {
+      context.save();
+      context.clip();
+      context.drawImage(photo, x - radius, y - radius, 2 * radius, 2 * radius);
+      context.restore();
+    } else {
       context.fillStyle = "#ffffff";
       context.textAlign = "center";
-      context.font = `600 ${Math.max(14, box.height / 9)}px sans-serif`;
-      context.fillText(p.name, box.x + box.width / 2, box.y + box.height / 2, box.width - 24);
+      context.font = `500 ${radius * 0.75}px sans-serif`;
+      context.fillText(initials(p.name), x, y);
     }
-    if (video?.videoWidth) {
-      context.textAlign = "left";
-      context.font = "14px sans-serif";
-      const width = Math.min(context.measureText(p.name).width, box.width - 28);
-      context.fillStyle = "rgb(0 0 0 / 0.6)";
-      context.fillRect(box.x + 6, box.y + box.height - 28, width + 12, 22);
-      context.fillStyle = "#ffffff";
-      context.fillText(p.name, box.x + 12, box.y + box.height - 16, box.width - 28);
+  }
+
+  private photo(url: string | null) {
+    if (!url) return null;
+    let photo = this.photos.get(url);
+    if (!photo) {
+      photo = new Image();
+      photo.src = url;
+      this.photos.set(url, photo);
     }
-    context.restore();
+    return photo;
   }
 
   private video(participantId: string, kind: "cam" | "share", used: Set<MediaStreamTrack>) {
