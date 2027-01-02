@@ -5,6 +5,8 @@ import type { MediaPermissions } from "../domain/session/types";
 export interface LiveKitConfig {
   /** Alamat yang dipakai browser, ws:// atau wss://. */
   url: string;
+  /** Alamat yang dipakai server ini untuk mengatur ruangan. */
+  internalUrl: string;
   apiKey: string;
   apiSecret: string;
 }
@@ -37,7 +39,7 @@ export class LiveKitMediaGateway implements MediaGateway {
 
   constructor(private readonly config: LiveKitConfig) {
     this.rooms = new RoomServiceClient(
-      config.url.replace(/^ws/, "http"),
+      config.internalUrl.replace(/^ws/, "http"),
       config.apiKey,
       config.apiSecret,
     );

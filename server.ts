@@ -32,7 +32,7 @@ async function start() {
     .recover()
     .catch((error) => console.error("[asway] Rekaman lama gagal diperiksa:", error));
   void container.backgrounds.sync();
-  server.listen(config.port, () => {
+  server.listen(config.port, config.bindAddress, () => {
     console.log(`> Asway Meeting siap di http://localhost:${config.port}`);
   });
 }

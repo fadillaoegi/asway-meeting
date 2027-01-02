@@ -29,17 +29,21 @@ function googleDrive() {
 }
 
 const port = Number(process.env.PORT ?? 3000);
+const livekitUrl = required("LIVEKIT_URL", "ws://localhost:7880");
 
 // Nilai bawaan sama dengan livekit.dev.yaml, jadi `pnpm run dev` jalan tanpa file .env.
 export function loadConfig() {
   return {
     port,
+    /** Kosong = semua alamat. Di VPS 127.0.0.1, supaya hanya bisa dibuka lewat Nginx. */
+    bindAddress: process.env.BIND_ADDRESS || undefined,
     dev: !production,
     dataDirectory: process.env.DATA_DIR ?? ".data",
     // Bawaannya Postgres di docker-compose.yaml.
     databaseUrl: required("DATABASE_URL", "postgres://asway:asway-local-development-only@127.0.0.1:5433/asway"),
     livekit: {
-      url: required("LIVEKIT_URL", "ws://localhost:7880"),
+      url: livekitUrl,
+      internalUrl: process.env.LIVEKIT_INTERNAL_URL || livekitUrl,
       apiKey: required("LIVEKIT_API_KEY", "devkey"),
       apiSecret: required("LIVEKIT_API_SECRET", "asway-local-development-secret-only"),
     },

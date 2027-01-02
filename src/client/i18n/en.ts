@@ -87,6 +87,13 @@ export const en = {
   Korea: "Korean",
 
   // Undangan
+  "Bagikan link rapat": "Share the meeting link",
+  "Bagikan link {name}": "Share link to {name}",
+  "Lainnya||berbagi": "More",
+  "Link ini hanya terbuka di komputer ini, karena aplikasinya masih berjalan di localhost.":
+    "This link only opens on this computer, because the app is still running on localhost.",
+  "Kiriman WhatsApp tidak memuat kunci enkripsi. Berikan kuncinya secara terpisah.":
+    "WhatsApp messages don't include the encryption key. Share the key separately.",
   "Tidak berulang": "Does not repeat",
   "Setiap hari": "Every day",
   "Setiap minggu": "Every week",

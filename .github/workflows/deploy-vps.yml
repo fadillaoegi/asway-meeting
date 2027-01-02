@@ -1,0 +1,145 @@
+# Deploy Asway Meeting ke VPS.
+#
+# Dijalankan manual: tab Actions -> "Deploy VPS" -> Run workflow.
+# Alur: lint + tes -> `pnpm release` di runner -> zip dikirim lewat SSH ke <VPS_APP_DIR>/releases
+# -> `update-vps.sh` (rollback otomatis bila gagal). Rapat yang sedang berlangsung terputus saat update.
+# Kunci LiveKit, database, dan Google Drive TIDAK ada di GitHub: hanya di VPS
+# (/etc/asway-meeting/asway-meeting.env). Penyiapan: deploy/vps/PANDUAN-VPS.md.
+#
+# Secrets (Settings -> Secrets and variables -> Actions -> Secrets):
+#   VPS_HOST         IP atau nama host VPS
+#   VPS_USER         user SSH khusus deploy (dibuat setup-deploy-user.sh)
+#   VPS_SSH_KEY      kunci privat SSH untuk user itu
+#   VPS_KNOWN_HOSTS  baris known_hosts VPS (dicetak setup-deploy-user.sh)
+#   VPS_PORT         opsional, port SSH (default 22)
+# Variables (tab Variables), opsional:
+#   VPS_APP_DIR      default /opt/apps/aswayMeeting
+#   RELEASE_CPU      default x64; arm64 untuk VPS ARM
+
+name: Deploy VPS
+
+on:
+  workflow_dispatch:
+    inputs:
+      note:
+        description: "Catatan deploy (opsional)"
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-vps
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Lint, tes, dan buat rilis
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    outputs:
+      zip: ${{ steps.release.outputs.zip }}
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: asway
+          POSTGRES_PASSWORD: hanya-untuk-tes
+          POSTGRES_DB: asway
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U asway" --health-interval 2s --health-timeout 5s --health-retries 30
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint
+        run: pnpm lint
+
+      - name: Tes
+        run: pnpm test
+
+      - name: Tes database
+        env:
+          TEST_DATABASE_URL: postgres://asway:hanya-untuk-tes@127.0.0.1:5433/asway
+        run: pnpm run test:db
+
+      - name: Build rilis
+        id: release
+        env:
+          RELEASE_CPU: ${{ vars.RELEASE_CPU }}
+          NOTE: ${{ inputs.note }}
+        run: |
+          pnpm release
+          zip=$(ls -t release/*.zip | head -1)
+          test -f "$zip"
+          echo "zip=$(basename "$zip")" >> "$GITHUB_OUTPUT"
+          echo "Rilis: $(basename "$zip") dari commit ${GITHUB_SHA::8}" >> "$GITHUB_STEP_SUMMARY"
+          if [ -n "$NOTE" ]; then echo "Catatan: $NOTE" >> "$GITHUB_STEP_SUMMARY"; fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: rilis-vps
+          path: release/${{ steps.release.outputs.zip }}
+          retention-days: 14
+          if-no-files-found: error
+
+  deploy:
+    name: Kirim ke VPS
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: vps
+    env:
+      ZIP: ${{ needs.build.outputs.zip }}
+      APP_DIR: ${{ vars.VPS_APP_DIR || '/opt/apps/aswayMeeting' }}
+      SSH_PORT: ${{ secrets.VPS_PORT || '22' }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: rilis-vps
+
+      - name: Siapkan SSH
+        env:
+          SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          test -n "$SSH_KEY" || { echo "::error::Secret VPS_SSH_KEY belum diisi"; exit 1; }
+          test -n "$KNOWN_HOSTS" || { echo "::error::Secret VPS_KNOWN_HOSTS belum diisi"; exit 1; }
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 644 ~/.ssh/known_hosts
+
+      - name: Kirim zip
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+        run: |
+          scp -P "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes \
+            "$ZIP" "$USER@$HOST:$APP_DIR/releases/$ZIP"
+
+      - name: Update dan cek
+        env:
+          HOST: ${{ secrets.VPS_HOST }}
+          USER: ${{ secrets.VPS_USER }}
+        run: |
+          ssh -p "$SSH_PORT" -i ~/.ssh/deploy_key -o StrictHostKeyChecking=yes -o BatchMode=yes "$USER@$HOST" \
+            sudo -n "$APP_DIR/bin/update-vps.sh" "$APP_DIR/releases/$ZIP"
+          echo "Terpasang: $ZIP" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Hapus kunci
+        if: always()
+        run: rm -f ~/.ssh/deploy_key

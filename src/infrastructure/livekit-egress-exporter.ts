@@ -51,7 +51,7 @@ export class LiveKitEgressExporter implements MediaExporter {
     livekit: LiveKitConfig,
     private readonly config: EgressConfig,
   ) {
-    this.client = new EgressClient(livekit.url.replace(/^ws/, "http"), livekit.apiKey, livekit.apiSecret, {
+    this.client = new EgressClient(livekit.internalUrl.replace(/^ws/, "http"), livekit.apiKey, livekit.apiSecret, {
       requestTimeout: START_TIMEOUT_SECONDS,
     });
   }

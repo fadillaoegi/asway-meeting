@@ -50,3 +50,6 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+
+# zip rilis untuk VPS (pnpm release)
+/release/

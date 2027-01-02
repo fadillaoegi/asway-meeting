@@ -1,6 +1,6 @@
 # Progres Asway Meeting
 
-Terakhir diperbarui: 30 Desember 2026
+Terakhir diperbarui: 2 Januari 2027
 
 ## Tujuan
 
@@ -66,6 +66,10 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - **Live caption** memakai pengenal suara browser (`src/client/gateways/speech.ts`): setiap orang hanya mentranskrip mikrofonnya sendiri. Di Chrome, suara itu **diproses server Google**. Peserta diberi tahu dan bisa mematikannya di menu Captions.
 - **Kunci jawaban kuis** tidak dikirim ke peserta sebelum hasil dibagikan (`src/application/session-view.ts`).
 - **Kunci E2EE** dibuat di browser pembuat rapat (`src/client/gateways/e2ee.ts`), disimpan di localStorage, dan dibagikan lewat bagian `#key=` pada link, yang tidak dikirim browser ke server. **Jangan pernah memasukkannya ke permintaan HTTP atau WebSocket.** Tes e2e memeriksa hal ini. Link Google Calendar sengaja tidak memuatnya. Tanpa kunci, klien menolak masuk dan tidak turun ke mode biasa.
+- **Deploy ke VPS** meniru MMI Beauty Studio (`../beauty-studio-mmi/deploy/vps`): `pnpm release` membuat zip, `deploy/vps/install-vps.sh` memasangnya di AlmaLinux di belakang Nginx, dan `.github/workflows/deploy-vps.yml` (tombol manual) memperbaruinya lewat `update-vps.sh` dengan rollback otomatis. Panduannya `deploy/vps/PANDUAN-VPS.md`. Bedanya: ada LiveKit (`asway-livekit.service`, satu domain lewat `/rtc`, media di 7882/udp dan 7881/tcp) dan PostgreSQL 18 dari repo PGDG (hanya lewat soket, login peer, tanpa password); tidak ada password situs, karena peserta bergabung lewat link.
+- **Isi zip rilis** (`scripts/build-release.mjs`): `server.ts` dan `next.config.ts` dibundel esbuild, ditambah `.next` dan `node_modules` rata tanpa link. Mode `standalone` Next tidak dipakai, karena dokumentasinya menyatakan tidak bisa digabung dengan server sendiri. Kompiler Next (`@next/swc-*`) dibuang, jadi `next.config.mjs` di zip harus sudah JavaScript. Paket baru yang dipakai saat berjalan harus ada di `dependencies`.
+- **`LIVEKIT_INTERNAL_URL`** dipakai server untuk mengatur ruangan, sehingga API LiveKit tidak perlu dibuka ke internet; browser memakai `LIVEKIT_URL`. `BIND_ADDRESS=127.0.0.1` membuat aplikasi hanya bisa dibuka lewat Nginx. `/api/health` memeriksa database dan menyebut versi (`APP_BUILD`).
+- **Berbagi link rapat** (`src/client/invite/share-invite.tsx`) dipakai di undangan beranda dan di "Info rapat dan undangan": link yang bisa diklik, salin, WhatsApp, email, dan menu berbagi bawaan perangkat. Kiriman WhatsApp sengaja tanpa kunci E2EE, karena teksnya menjadi bagian URL `wa.me`. Di localhost tampil keterangan bahwa linknya hanya terbuka di komputer itu.
 - **Terjemahan caption** memakai Translator API bawaan Chrome (`src/client/gateways/translator.ts`), jadi teks diterjemahkan di perangkat. Paket bahasa hanya bisa diunduh setelah klik pengguna, karena itu `translateCaptions` dipanggil langsung dari menu.
 - **Share ke semua room** memakai ruang LiveKit tersendiri (`<ruang utama>-all`) yang hanya berisi share. Penonton tidak diberi akses ke ruang utama, karena dengan begitu mereka bisa ikut mendengarnya. Lihat `SessionRunner.syncRoomShare` dan `MediaRoom.joinRoomShare`.
 - **Bahan rapat** (polling, susunan breakout, whiteboard) ada di `.data/materials.json`. `MeetingSession.materialsVersion` naik saat berubah, lalu `SessionRunner` menyimpannya. Menu "Siapkan polling" dan "Siapkan breakout rooms" di beranda ditolak selama rapat dibuka, karena sesi memegang salinannya sendiri.
@@ -129,11 +133,12 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 - Tes e2e memakai `locale: "id-ID"`. `BASE_URL=http://localhost:3100 pnpm exec playwright test` menguji server lain tanpa menyentuh data di server dev. Beri server itu `DATA_DIR` dan `DATABASE_URL` sendiri (database `asway_e2e` sudah disediakan), karena setiap tes mendaftarkan akun baru.
 - MediaPipe menulis pesan INFO lewat `console.error`, sehingga penanda "1 Issue" muncul di mode dev. Tidak berdampak.
 
-## Hasil tes terakhir (30 Desember 2026)
+## Hasil tes terakhir (30 Desember 2026 sampai 2 Januari 2027)
 
 - `pnpm test`: 111 lolos. `pnpm run test:db`: 5 lolos, terhadap Postgres 18.4 sungguhan. `pnpm run lint` dan pemeriksaan tipe bersih. `pnpm run build` berhasil.
-- Seluruh `pnpm run test:e2e` (45 skenario, termasuk 3 soal akun) lolos sekali jalan terhadap server production dan database `asway_e2e`, 1,9 menit. 3 skenario cloud dilewati.
-- Login dicoba di luar tes tetap: rapat dari `meetings.json` pindah ke akun; Postgres dimatikan lalu dinyalakan saat server berjalan (permintaan gagal dengan pesan umum, lalu pulih sendiri); server yang dinyalakan tanpa Postgres berhenti dengan pesan yang jelas. **Belum diuji**: login lewat HTTPS di belakang proxy, dan rapat yang sedang berlangsung saat Postgres mati.
+- Seluruh `pnpm run test:e2e` (46 skenario, termasuk 3 soal akun dan 1 soal berbagi link) lolos sekali jalan terhadap server production dan database `asway_e2e`, 3 menit (2 Januari 2027). Tombol WhatsApp dan email diperiksa dari isi linknya; mengirim sungguhan dan menu berbagi bawaan perangkat belum dicoba. 3 skenario cloud dilewati.
+- **Deploy diuji di container AlmaLinux 10 ARM** (2 Januari 2027, sertifikat buatan sendiri): pemasangan dari nol dan diulang, rapat dua orang lewat HTTPS dengan video dua arah, cookie `Secure`, situs Nginx lain tidak berubah, update oleh user deploy terbatas, rollback, versi rusak kembali otomatis, dan zip berisi link ditolak. Memori sekitar 150 MB saat menganggur. **Belum diuji**: VPS sungguhan, zip x64 (baru dicek isinya), sertifikat Let's Encrypt, firewalld, SELinux, media lewat internet, dan workflow GitHub.
+- Login dicoba di luar tes tetap: rapat dari `meetings.json` pindah ke akun; Postgres dimatikan lalu dinyalakan saat server berjalan (permintaan gagal dengan pesan umum, lalu pulih sendiri); server yang dinyalakan tanpa Postgres berhenti dengan pesan yang jelas. **Belum diuji**: rapat yang sedang berlangsung saat Postgres mati.
 - Tes latar unggahan mengamati gambar yang diterima peserta lain selama latar diganti-ganti dan kamera dimatikan lalu dinyalakan: tidak ada gambar kamera asli. Diulang 3 kali, 3 lolos. Pengamatnya sendiri dibuktikan dengan memilih "Tidak ada".
 - Ganti latar sekitar 0,1 detik, latar pertama sekitar 1 detik (memuat model); diukur di komputer ini dengan kamera tiruan. Potongan orang dan green screen dilihat langsung memakai gambar orang buatan sebagai kamera, dengan layar hijau yang terangnya tidak rata dan dengan dinding krem. **Belum dicoba dengan green screen dan kamera sungguhan.**
 - Dua skenario latar diulang 3 kali: 6 dari 6 lolos. Kelancaran di komputer ini (Mac, kamera tiruan 720p): 30 gambar per detik untuk blur, gambar, video, maupun green screen, dengan utas utama sibuk 3 sampai 7%. Laptop lama belum diukur.
@@ -159,6 +164,7 @@ Identitas visual milik Asway sendiri; logo, nama, dan aset Zoom tidak ditiru.
 
 ## Langkah berikutnya
 
-1. Lupa password dan verifikasi email; tentukan dulu layanan pengirim emailnya.
-2. Coba siaran ke YouTube atau Twitch dengan stream key milik pemilik proyek.
-3. Tahap 3 (AI), butuh API key dan persetujuan biaya. Transkrip dari live caption di `MeetingState.captions` bisa menjadi bahan ringkasan, tetapi saat ini hanya ada di browser masing-masing.
+1. Pasang di VPS mengikuti `deploy/vps/PANDUAN-VPS.md`, lalu uji dari HP dengan data seluler. Domain belum ditentukan pemilik proyek; panduan memakai contoh `meeting.mashmoshem.tech`.
+2. Lupa password dan verifikasi email; tentukan dulu layanan pengirim emailnya.
+3. Coba siaran ke YouTube atau Twitch dengan stream key milik pemilik proyek.
+4. Tahap 3 (AI), butuh API key dan persetujuan biaya. Transkrip dari live caption di `MeetingState.captions` bisa menjadi bahan ringkasan, tetapi saat ini hanya ada di browser masing-masing.

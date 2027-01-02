@@ -56,7 +56,7 @@ export const RECURRENCE_LABEL: Record<Schedule["recurrence"], string> = {
   monthly: msg("Setiap bulan"),
 };
 
-interface Invitable {
+export interface Invitable {
   code: string;
   topic: string;
   passcode: string;

@@ -61,7 +61,11 @@ baru dan menyesuaikan hak kirim audio/video di LiveKit. Pembatasan dari host dit
 
 ## Production
 
-Isi variabel di `.env.example`, lalu `pnpm run build` dan `pnpm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS, dan
+Cara yang disiapkan: VPS AlmaLinux dengan Nginx, sama seperti MMI Beauty Studio. `pnpm release` membuat zip, satu skrip
+memasang semuanya (aplikasi, LiveKit, PostgreSQL 18, HTTPS), lalu update berikutnya lewat tombol di GitHub Actions.
+Ikuti [deploy/vps/PANDUAN-VPS.md](deploy/vps/PANDUAN-VPS.md).
+
+Tanpa skrip itu: isi variabel di `.env.example`, lalu `pnpm run build` dan `pnpm start`. Aplikasi dan LiveKit harus memakai HTTPS/WSS, dan
 proxy di depan aplikasi harus mengirim header `X-Forwarded-Proto`. Cadangkan database Postgres dan `DATA_DIR`.
 
 Untuk rekaman cloud, jalankan LiveKit dengan Redis dan LiveKit Egress, lalu isi `CLOUD_RECORDING`,

@@ -79,6 +79,8 @@ export function createContainer(config: Config, channel: ParticipantChannel) {
   return {
     /** Menyiapkan tabel; dipanggil sekali sebelum server menerima permintaan. */
     prepare: () => migrate(database, migrations(config.dataDirectory)),
+    /** Gagal bila database tidak menjawab. */
+    checkHealth: () => database.query("select 1"),
     accounts: new AccountsUseCase(
       new PostgresAccountRepository(database),
       new PostgresLoginSessionRepository(database),

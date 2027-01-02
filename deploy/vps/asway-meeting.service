@@ -1,0 +1,31 @@
+# Asway Meeting (Next.js + WebSocket). Dipasang oleh install-vps.sh; __BASE__, __PORT__, dan __NODE__ diganti
+# saat pemasangan. Pengaturan: /etc/asway-meeting/asway-meeting.env
+[Unit]
+Description=Asway Meeting
+After=network-online.target postgresql-18.service asway-livekit.service
+Wants=network-online.target asway-livekit.service
+Requires=postgresql-18.service
+
+[Service]
+Type=simple
+User=asway
+Group=asway
+WorkingDirectory=__BASE__/app
+EnvironmentFile=/etc/asway-meeting/asway-meeting.env
+Environment=NODE_ENV=production
+# Hanya bisa dibuka lewat Nginx, tidak langsung dari luar.
+Environment=BIND_ADDRESS=127.0.0.1
+Environment=PORT=__PORT__
+Environment=DATA_DIR=/var/lib/asway-meeting
+StateDirectory=asway-meeting
+StateDirectoryMode=0700
+ExecStart=__NODE__ __BASE__/app/server.js
+Restart=always
+RestartSec=5
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

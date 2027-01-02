@@ -307,3 +307,39 @@ test("jam selalu 24 jam, juga di browser berbahasa Inggris", async ({ browser })
   await expect(page.getByText(/21:35/).first()).toBeVisible();
   await expect(page.getByText(/\d\s?(AM|PM)\b/)).toHaveCount(0);
 });
+
+test("link rapat bisa diklik dan dibagikan dari beranda maupun dari dalam rapat", async ({ browser, page }) => {
+  await signUp(page);
+  const response = await page.request.post("/api/meetings", {
+    data: { topic: "Rapat & bagi", kind: "instant", options: { waitingRoom: false, e2ee: true } },
+  });
+  const { code, passcode } = await response.json();
+  const key = "ABCDEFGHJKLMNPQRSTUV";
+  await page.goto(`/j/${code}?pwd=${passcode}#key=${key}`);
+  await page.getByLabel("Nama Anda").fill("Hana");
+  await page.getByRole("button", { name: "Mulai rapat" }).click();
+  await page.getByRole("button", { name: "Lainnya" }).click();
+  await page.getByRole("button", { name: "Info rapat dan undangan" }).click();
+  const share = page.getByRole("region", { name: "Bagikan link rapat" });
+  const link = share.getByRole("link", { name: `/j/${code}` });
+  await share.getByRole("button", { name: "Salin link" }).click();
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(await link.getAttribute("href"));
+
+  // Kunci enkripsi ikut di link, tetapi tidak dikirim ke server WhatsApp.
+  const whatsapp = new URL((await share.getByRole("link", { name: "WhatsApp" }).getAttribute("href"))!);
+  expect(whatsapp.searchParams.get("text")).toContain(`/j/${code}?pwd=${passcode}`);
+  expect(whatsapp.searchParams.get("text")).toContain("Rapat & bagi");
+  expect(whatsapp.searchParams.get("text")).not.toContain(key);
+  expect(await link.getAttribute("href")).toContain(`#key=${key}`);
+  const email = (await share.getByRole("link", { name: "Email" }).getAttribute("href"))!;
+  expect(new URLSearchParams(email.split("?")[1]).get("subject")).toBe("Rapat & bagi");
+
+  const opened = page.waitForEvent("popup");
+  await link.click();
+  await expect((await opened).getByRole("heading", { name: "Rapat & bagi" })).toBeVisible();
+
+  const home = await (await browser.newContext({ storageState: await page.context().storageState() })).newPage();
+  await home.goto("/");
+  await home.getByRole("button", { name: "Bagikan link Rapat & bagi" }).click();
+  await expect(home.getByRole("region", { name: "Bagikan link rapat" }).getByRole("link", { name: `/j/${code}` })).toBeVisible();
+});

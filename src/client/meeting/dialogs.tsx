@@ -2,10 +2,10 @@
 
 import { type FormEvent, type ReactNode, useEffect, useId, useState } from "react";
 import type { REPORT_REASONS } from "@/contracts";
-import { formatCode, invitationText, inviteLink } from "@/client/format";
+import { formatCode } from "@/client/format";
 import { formatKey, securityCode } from "@/client/gateways/e2ee";
-import { CopyButton } from "@/client/home/invite-dialog";
 import { msg, t, translate } from "@/client/i18n";
+import { ShareInvite } from "@/client/invite/share-invite";
 import { SettingsDialog } from "@/client/settings/settings-dialog";
 import { Button, Field, Input, Modal, Select, Toggle } from "@/client/ui";
 import { BreakoutDialog } from "./breakout";
@@ -241,13 +241,7 @@ function InfoDialog({ onClose }: { onClose(): void }) {
           {t("Bacakan kode keamanan kepada peserta lain. Bila angkanya sama, kunci Anda sama. Chat, reaksi, dan whiteboard tetap melewati server.")}
         </p>
       )}
-      <div className="flex flex-wrap gap-2">
-        <CopyButton text={inviteLink(code, passcode, e2ee ? e2eeKey : "")} label={t("Salin link")} />
-        <CopyButton
-          text={invitationText({ topic, code, passcode, e2ee, e2eeKey: e2ee ? e2eeKey : undefined })}
-          label={t("Salin undangan")}
-        />
-      </div>
+      <ShareInvite meeting={{ topic, code, passcode, e2ee, e2eeKey: e2ee ? e2eeKey : undefined }} />
     </Modal>
   );
 }

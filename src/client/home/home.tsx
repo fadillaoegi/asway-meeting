@@ -1,7 +1,7 @@
 "use client";
 
 import Image from "next/image";
-import { CalendarPlus, Globe, Link2, LogOut, MoreHorizontal, Plus, Video } from "lucide-react";
+import { CalendarPlus, Globe, Link2, LogOut, MoreHorizontal, Plus, Share2, Video } from "lucide-react";
 import { type FormEvent, useCallback, useEffect, useState } from "react";
 import type { AccountView, MeetingKind, OwnedMeetingView } from "@/contracts";
 import { authApi } from "@/client/gateways/auth-api";
@@ -319,6 +319,14 @@ function MeetingRow({
           {schedule && schedule.recurrence !== "none" && ` (${translate(RECURRENCE_LABEL[schedule.recurrence]).toLowerCase()})`}
         </p>
       </div>
+      <Button
+        variant="ghost"
+        className="h-9 max-sm:px-2"
+        aria-label={t("Bagikan link {name}", { name: meeting.topic })}
+        onClick={onInvite}
+      >
+        <Share2 className="size-4" /> <span className="max-sm:hidden">{t("Bagikan")}</span>
+      </Button>
       <Button variant="quiet" className="h-9" onClick={() => open(meeting)}>
         {t("Mulai")}
       </Button>

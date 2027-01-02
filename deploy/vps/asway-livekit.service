@@ -1,0 +1,21 @@
+# LiveKit: server audio dan video untuk Asway Meeting. Dipasang oleh install-vps.sh.
+[Unit]
+Description=LiveKit untuk Asway Meeting
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=asway
+Group=asway
+ExecStart=__BASE__/bin/livekit-server --config /etc/asway-meeting/livekit.yaml
+Restart=always
+RestartSec=5
+LimitNOFILE=65536
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=full
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target
