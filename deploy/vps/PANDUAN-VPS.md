@@ -168,6 +168,7 @@ sudo systemctl restart asway-meeting
 | `GAGAL: sertifikat HTTPS gagal dibuat` | DNS belum mengarah ke VPS atau port 80 tertutup. Cek `dig +short`, lalu ulangi langkah 3. |
 | `GAGAL: port ... sudah dipakai` | Ulangi dengan `--port` atau `--livekit-port` lain. Port 7881 dan 7882 tidak bisa dipakai bersama LiveKit lain. |
 | `GAGAL: Node.js ... terlalu lama` | Butuh Node 22 atau lebih baru. Node lama mungkin dipakai aplikasi lain, jadi tidak diganti otomatis. |
+| Log berisi `203/EXEC` dan path Node di `/root/.nvm` | Zip lama memakai Node dari nvm milik root, yang tidak bisa dibuka service. Pakai zip terbaru, atau jalankan `PATH=/usr/sbin:/usr/bin bash vps/install-vps.sh ...`. |
 | `GAGAL: domain ... sudah dipakai` | Ada blok `server` lain untuk domain ini di Nginx. Hapus blok itu, lalu ulangi. |
 | Langsung keluar lagi setelah masuk | Situs dibuka lewat proxy yang tidak meneruskan HTTPS. Pastikan DNS langsung ke VPS. |
 | GitHub: `Host key verification failed` | `VPS_KNOWN_HOSTS` salah, atau `VPS_PORT` belum diisi. Jalankan ulang `setup-deploy-user.sh`. |

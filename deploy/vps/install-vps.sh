@@ -112,10 +112,20 @@ systemctl is-active --quiet nginx || die "Nginx terpasang tapi tidak berjalan (s
 for p in openssl unzip tar; do rpm -q "$p" >/dev/null 2>&1 || dnf -y install "$p"; done
 command -v curl >/dev/null 2>&1 || dnf -y install curl
 
-node_ok() { command -v node >/dev/null 2>&1 && [ "$(node -p 'process.versions.node.split(".")[0]')" -ge 22 ]; }
+# Service berjalan sebagai user biasa dan tidak bisa membuka /root atau /home, jadi Node dari nvm tidak bisa dipakai.
+find_node() {
+  local n
+  for n in /usr/bin/node $(type -ap node); do
+    case "$(readlink -f "$n")" in "" | /root/* | /home/*) continue ;; esac
+    [ -x "$n" ] && { echo "$n"; return 0; }
+  done
+  return 1
+}
+node_ok() { [ -n "$NODE_BIN" ] && [ "$("$NODE_BIN" -p 'process.versions.node.split(".")[0]')" -ge 22 ]; }
+NODE_BIN=$(find_node || true)
 if ! node_ok; then
-  if command -v node >/dev/null 2>&1; then
-    die "Node.js $(node -v) terlalu lama (butuh 22+). Node ini mungkin dipakai aplikasi lain, jadi tidak saya ganti otomatis."
+  if [ -n "$NODE_BIN" ]; then
+    die "Node.js $("$NODE_BIN" -v) di $NODE_BIN terlalu lama (butuh 22+). Node ini mungkin dipakai aplikasi lain, jadi tidak saya ganti otomatis."
   fi
   # EL8/9 menyediakan Node sebagai module; EL10 tidak punya module dan langsung nodejs 22.
   if dnf -q module list nodejs 2>/dev/null | grep -q '^nodejs'; then
@@ -123,10 +133,10 @@ if ! node_ok; then
     dnf -y module enable nodejs:22
   fi
   dnf -y install nodejs
+  NODE_BIN=$(find_node || true)
   node_ok || die "Node.js 22+ gagal dipasang."
 fi
-NODE_BIN=$(command -v node)
-echo "Node $(node -v), $(nginx -v 2>&1)"
+echo "Node $("$NODE_BIN" -v) ($NODE_BIN), $(nginx -v 2>&1)"
 
 if ! command -v certbot >/dev/null 2>&1; then
   rpm -q epel-release >/dev/null 2>&1 || dnf -y install epel-release
